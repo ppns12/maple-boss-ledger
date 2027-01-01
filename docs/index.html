@@ -867,6 +867,7 @@ body {
       <img id="sundayModalImg" alt="썬데이 메이플 공식 공지 이미지">
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button type="button" class="apk-btn" id="sundayPushBtn" style="background:#EFF6FF;color:#1D4ED8;border-color:#BFDBFE;">🔔 알림 받기</button>
       <button type="button" class="apk-btn" id="sundayToggleImgBtn" style="background:#FFFBEB;color:#92400E;border-color:#FCD34D;">공식 공지 이미지 보기</button>
       <a id="sundayOfficialLink" class="sync-btn" style="display:inline-flex;align-items:center;text-decoration:none;border:1px solid #E5E9F0;" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>
       <button type="button" class="sync-btn" id="sundayDoneBtn">닫기</button>
@@ -2234,8 +2235,103 @@ document.getElementById('sundayModal').addEventListener('click', (e) => {
   if (e.target.id === 'sundayModal') e.currentTarget.classList.remove('open');
 });
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; i++) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+async function refreshPushBtnState() {
+  const btn = document.getElementById('sundayPushBtn');
+  if (!btn) return;
+  if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+    btn.textContent = '🔔 알림 미지원(PWA 추가 필요)';
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (sub) {
+      btn.textContent = '🔕 알림 끄기';
+      btn.style.background = '#F1F5F9';
+      btn.style.color = '#334155';
+      btn.style.borderColor = '#CBD5E1';
+    } else {
+      btn.textContent = '🔔 알림 받기';
+      btn.style.background = '#EFF6FF';
+      btn.style.color = '#1D4ED8';
+      btn.style.borderColor = '#BFDBFE';
+    }
+  } catch (_) {}
+}
+
+document.getElementById('sundayPushBtn').onclick = async () => {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+    alert('이 브라우저에서는 웹 푸시를 지원하지 않습니다.\n\n• 아이폰: Safari에서 [홈 화면에 추가]한 아이콘으로 열어 주세요.\n• 안드로이드: Chrome으로 열거나 홈 화면에 추가해 주세요.');
+    return;
+  }
+  const sbKey = (localStorage.getItem('mbl_sb_key') || '').trim();
+  const sbUrl = ((localStorage.getItem('mbl_sb_url') || '').trim() || 'https://oimhieqvdhfwdxziwjik.supabase.co').replace(/\/+$/, '');
+  if (!sbKey) {
+    alert('알림 구독을 저장하려면 [설정·동기화]에 Supabase Anon Key를 먼저 한 번 입력해 주세요!');
+    document.getElementById('sundayModal').classList.remove('open');
+    document.getElementById('syncSheet').classList.add('open');
+    return;
+  }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      const ep = existing.endpoint;
+      await existing.unsubscribe();
+      await fetch(`${sbUrl}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(ep)}`, {
+        method: 'DELETE',
+        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
+      }).catch(() => {});
+      await refreshPushBtnState();
+      alert('썬데이 메이플 알림을 껐어요.');
+      return;
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      alert('브라우저 알림 권한이 차단돼 있어요. 설정에서 알림을 허용해 주세요!');
+      return;
+    }
+    const cfgRes = await fetch(`push-config.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!cfgRes.ok) throw new Error('푸시 설정(push-config.json)을 불러오지 못했어요.');
+    const cfg = await cfgRes.json();
+    const sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey),
+    });
+    const j = sub.toJSON();
+    const res = await fetch(`${sbUrl}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
+      method: 'POST',
+      headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({
+        endpoint: j.endpoint,
+        p256dh: j.keys && j.keys.p256dh,
+        auth: j.keys && j.keys.auth,
+        updated_at: new Date().toISOString(),
+      }),
+    });
+    if (!res.ok) throw new Error(`구독 저장 실패 (${res.status})`);
+    await refreshPushBtnState();
+    alert('완료! 앞으로 매주 금요일 오전 10시에 썬데이 메이플이 뜨면 이 기기로 알림을 보내 드릴게요.');
+  } catch (err) {
+    alert(`알림 설정 오류: ${err.message || err}`);
+  }
+};
+
 render();
 loadSundayInfo();
+refreshPushBtnState();
+if (new URLSearchParams(window.location.search).get('sunday') === '1') {
+  document.getElementById('sundayBtn').click();
+}
 Promise.resolve(cloudPullSilent()).finally(() => syncAllCharsClears(true));
 </script>
 </body>
