@@ -1568,10 +1568,11 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
             const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
             const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
             const bossList = data.boss_contents || [];
-            if (bossList.length > 0) {
+            const hasFlagField = bossList.some(b => 'clear_flag' in b || 'complete_flag' in b);
+            if (bossList.length > 0 && hasFlagField) {
               const clearedInGame = new Set();
               bossList.forEach(b => {
-                if (String(b.complete_flag).toLowerCase() === 'true') {
+                if (String(b.clear_flag ?? b.complete_flag).toLowerCase() === 'true') {
                   clearedInGame.add(`${normBoss(b.content_name)}:${normDiff(b.difficulty)}`);
                 }
               });
@@ -1855,7 +1856,7 @@ document.getElementById('nexonSyncBtn').onclick = async () => {
     const wk = getWeekStartISO(0);
     let cnt = 0;
     (data.boss_contents || []).forEach(b => {
-      if (String(b.complete_flag).toLowerCase() === 'true') {
+      if (String(b.clear_flag ?? b.complete_flag).toLowerCase() === 'true') {
         const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
         if (BOSSES.some(x => x.key === bk)) { setCleared(cur.id, wk, bk, true); cnt++; }
       }
@@ -1991,10 +1992,11 @@ async function syncAllCharsClears(silent = false) {
         const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
         const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
         const bossList = data.boss_contents || [];
-        if (bossList.length > 0) {
+        const hasFlagField = bossList.some(b => 'clear_flag' in b || 'complete_flag' in b);
+        if (bossList.length > 0 && hasFlagField) {
           const clearedInGame = new Set();
           bossList.forEach(b => {
-            if (String(b.complete_flag).toLowerCase() === 'true') {
+            if (String(b.clear_flag ?? b.complete_flag).toLowerCase() === 'true') {
               clearedInGame.add(`${normBoss(b.content_name)}:${normDiff(b.difficulty)}`);
             }
           });
