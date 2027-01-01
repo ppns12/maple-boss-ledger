@@ -205,9 +205,9 @@ body {
   min-height: 56px; padding: 8px 6px; border-radius: 12px; cursor: pointer;
 }
 .boss-avatar {
-  width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 800; color: #FFFFFF; flex-shrink: 0; letter-spacing: -0.04em;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18);
+  width: 38px; height: 38px; border-radius: 10px; display: block; flex-shrink: 0;
+  object-fit: cover; background: #1A1D24;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12);
 }
 .monthly-badge {
   font-size: 10px; font-weight: 700; color: #FFFFFF; background: #7C3AED; padding: 2px 6px; border-radius: 999px; margin-left: 4px;
@@ -471,32 +471,32 @@ body {
 </div>
 
 <script>
-const BOSS_STYLES = {
-  '검은마법사': { label: '검마', bg: 'linear-gradient(135deg,#18181B,#991B1B)' },
-  '발드릭스': { label: '발드', bg: 'linear-gradient(135deg,#1E1B4B,#CA8A04)' },
-  '림보': { label: '림보', bg: 'linear-gradient(135deg,#2E1065,#6D28D9)' },
-  '유피테르': { label: '유피', bg: 'linear-gradient(135deg,#047857,#6D28D9)' },
-  '카링': { label: '카링', bg: 'linear-gradient(135deg,#065F46,#D97706)' },
-  '최초의 대적자': { label: '대적', bg: 'linear-gradient(135deg,#334155,#0EA5E9)' },
-  '감시자 칼로스': { label: '칼로', bg: 'linear-gradient(135deg,#0F172A,#DC2626)' },
-  '벨로나': { label: '벨로', bg: 'linear-gradient(135deg,#701A75,#DB2777)' },
-  '찬란한 흉성': { label: '흉성', bg: 'linear-gradient(135deg,#7F1D1D,#F59E0B)' },
-  '선택받은 세렌': { label: '세렌', bg: 'linear-gradient(135deg,#B45309,#FACC15)' },
-  '진 힐라': { label: '진힐', bg: 'linear-gradient(135deg,#4C0519,#BE123C)' },
-  '듄켈': { label: '듄켈', bg: 'linear-gradient(135deg,#1E293B,#475569)' },
-  '윌': { label: '윌', bg: 'linear-gradient(135deg,#172554,#2563EB)' },
-  '가디언 엔젤 슬라임': { label: '가엔', bg: 'linear-gradient(135deg,#047857,#10B981)' },
-  '더스크': { label: '더스', bg: 'linear-gradient(135deg,#312E81,#111827)' },
-  '루시드': { label: '루시', bg: 'linear-gradient(135deg,#9D174D,#C084FC)' },
-  '스우': { label: '스우', bg: 'linear-gradient(135deg,#0C4A6E,#38BDF8)' },
-  '데미안': { label: '데미', bg: 'linear-gradient(135deg,#450A0A,#B91C1C)' },
-  '파풀라투스': { label: '파풀', bg: 'linear-gradient(135deg,#1D4ED8,#F59E0B)' },
-  '벨룸': { label: '벨룸', bg: 'linear-gradient(135deg,#78350F,#D97706)' },
-  '매그너스': { label: '매그', bg: 'linear-gradient(135deg,#3F3F46,#7F1D1D)' },
-  '피에르': { label: '피에', bg: 'linear-gradient(135deg,#B91C1C,#2563EB)' },
-  '반반': { label: '반반', bg: 'linear-gradient(135deg,#374151,#0F766E)' },
-  '블러디퀸': { label: '블퀸', bg: 'linear-gradient(135deg,#831843,#E11D48)' },
-  '자쿰': { label: '자쿰', bg: 'linear-gradient(135deg,#451A03,#B45309)' },
+const BOSS_IMAGES = {
+  '검은마법사': 'bosses/black-mage.png',
+  '발드릭스': 'bosses/baldrix.png',
+  '림보': 'bosses/limbo.png',
+  '유피테르': 'bosses/jupiter.png',
+  '카링': 'bosses/kaling.png',
+  '최초의 대적자': 'bosses/first-adversary.png',
+  '감시자 칼로스': 'bosses/kalos-the-guardian.png',
+  '벨로나': 'bosses/bellona.png',
+  '찬란한 흉성': 'bosses/malefic-star.png',
+  '선택받은 세렌': 'bosses/chosen-seren.png',
+  '진 힐라': 'bosses/verus-hilla.png',
+  '듄켈': 'bosses/darknell.png',
+  '윌': 'bosses/will.png',
+  '가디언 엔젤 슬라임': 'bosses/guardian-angel-slime.png',
+  '더스크': 'bosses/gloom.png',
+  '루시드': 'bosses/lucid.png',
+  '스우': 'bosses/lotus.png',
+  '데미안': 'bosses/damien.png',
+  '파풀라투스': 'bosses/papulatus.png',
+  '벨룸': 'bosses/vellum.png',
+  '매그너스': 'bosses/magnus.png',
+  '피에르': 'bosses/pierre.png',
+  '반반': 'bosses/von-bon.png',
+  '블러디퀸': 'bosses/crimson-queen.png',
+  '자쿰': 'bosses/zakum.png',
 };
 
 const BOSSES = [
@@ -841,10 +841,10 @@ function render() {
     const p = Math.min(getParty(cur.id, b.key), b.maxParty);
     const share = Math.floor(b.price / p);
     const excluded = done && !b.monthly && !st.countedSet.has(b.key);
-    const bst = BOSS_STYLES[b.styleKey || b.name] || { label: b.name.slice(0, 2), bg: 'linear-gradient(135deg,#374151,#111827)' };
+    const bimg = BOSS_IMAGES[b.styleKey || b.name] || '';
     const row = document.createElement('div');
     row.className = `boss-row${done ? ' cleared' : ''}${excluded ? ' excluded' : ''}`;
-    row.innerHTML = `<span class="check-box">✓</span><span class="boss-avatar" style="background:${bst.bg}">${bst.label}</span><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div><div class="boss-sub">${b.monthly ? '월간 보스 · 12마리 제외 · 1인 ' + fmtMeso(b.price) : (excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price))}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
+    row.innerHTML = `<span class="check-box">✓</span><img class="boss-avatar" src="${bimg}" alt="${b.name}" loading="lazy"><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div><div class="boss-sub">${b.monthly ? '월간 보스 · 12마리 제외 · 1인 ' + fmtMeso(b.price) : (excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price))}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
     row.onclick = (e) => {
       if (e.target.closest('.party-btn')) { e.stopPropagation(); openPartySheet(cur.id, b); return; }
       setCleared(cur.id, wk, b.key, !done);
