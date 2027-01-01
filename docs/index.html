@@ -1450,7 +1450,7 @@ const BOSSES = [
 ];
 
 const DEFAULT_STORE = {
-  chars: [{ id: 'main', name: '닉네임 설정', memo: '엘리시움 · 297 듀블', avatar: '' }],
+  chars: [],
   cleared: {},
   party: {},
   loot: {},
@@ -1677,7 +1677,7 @@ function render() {
     document.getElementById('toggleEditCharsBtn').textContent = manageCharsMode ? '완료' : '정리·삭제';
     el.innerHTML = '';
     if (store.chars.length === 0) {
-      el.innerHTML = '<div class="notice" style="text-align:center;padding:18px 4px;grid-column:1/-1;">등록된 캐릭터가 없어요. 위 [+ 추가] 버튼이나 [설정·동기화]에서 불러와 주세요.</div>';
+      el.innerHTML = '<div class="notice" style="text-align:center;padding:24px 8px;grid-column:1/-1;line-height:1.6;">등록된 캐릭터가 없어요.<br>위 <b>+ 캐릭 추가</b> 버튼이나 <b>설정·동기화</b>에서 캐릭터를 불러와 주세요.</div>';
     }
     store.chars.forEach(c => {
       const st = calcChar(c.id, wk);
@@ -2473,7 +2473,7 @@ document.getElementById('importBackupFile').onchange = async (e) => {
     if (!ok) return;
     const prevSnap = JSON.stringify(store);
     store = { ...JSON.parse(JSON.stringify(DEFAULT_STORE)), ...nextStore };
-    if (!store.chars || store.chars.length === 0) store.chars = JSON.parse(JSON.stringify(DEFAULT_STORE.chars));
+    if (!Array.isArray(store.chars)) store.chars = [];
     if (selectedCharId !== '__all__' && !store.chars.some(x => x.id === selectedCharId)) {
       selectedCharId = '__all__';
       localStorage.setItem('mbl_selected_char', '__all__');
