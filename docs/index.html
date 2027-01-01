@@ -102,20 +102,29 @@ html[data-theme="dark"] textarea {
   background: var(--card);
   color: var(--text);
   height: 36px;
-  min-width: 36px;
-  padding: 0 9px;
-  border-radius: 10px;
-  font-size: 15px;
+  padding: 0 13px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
   line-height: 1;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
   flex: 0 0 auto;
   transition: background .15s ease, border-color .15s ease, transform .1s ease;
 }
 .theme-btn:hover { background: var(--fill); }
 .theme-btn:active { transform: scale(.96); }
+html[data-theme="dark"] .theme-btn {
+  background: #1E293B;
+  border-color: #475569;
+  color: #F8FAFC;
+}
+html[data-theme="dark"] .theme-btn:hover { background: #263244; }
 .confirm-modal-card {
   max-width: 360px;
   width: 100%;
@@ -1056,7 +1065,7 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
     </div>
     <button type="button" class="sunday-btn" id="sundayBtn">☀️ 썬데이 메이플</button>
     <div class="top-actions">
-      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="다크 모드 전환" title="다크 모드 전환">🌙</button>
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="다크 모드 전환" title="다크 모드 전환"><span class="lbl-full">🌙 다크 모드</span><span class="lbl-short">🌙 다크</span></button>
       <button type="button" class="sync-btn" id="openSyncBtn"><span class="lbl-full">설정·동기화</span><span class="lbl-short">⚙ 설정</span></button>
     </div>
   </header>
@@ -3227,7 +3236,9 @@ function applyTheme(theme) {
   else document.documentElement.removeAttribute('data-theme');
   const btn = document.getElementById('themeToggleBtn');
   if (btn) {
-    btn.textContent = isDark ? '☀️' : '🌙';
+    btn.innerHTML = isDark
+      ? '<span class="lbl-full">☀️ 라이트 모드</span><span class="lbl-short">☀️ 라이트</span>'
+      : '<span class="lbl-full">🌙 다크 모드</span><span class="lbl-short">🌙 다크</span>';
     btn.setAttribute('aria-label', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
     btn.setAttribute('title', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
   }
