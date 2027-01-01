@@ -116,6 +116,65 @@ html[data-theme="dark"] textarea {
 }
 .theme-btn:hover { background: var(--fill); }
 .theme-btn:active { transform: scale(.96); }
+.confirm-modal-card {
+  max-width: 360px;
+  width: 100%;
+  text-align: center;
+  padding: 22px 20px 18px;
+}
+.confirm-avatar {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin: 0 auto 10px;
+  display: block;
+  background: var(--fill);
+  border: 2px solid var(--border);
+}
+.confirm-avatar-ph {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+  background: var(--fill);
+  color: var(--text);
+  border: 2px solid var(--border);
+}
+.confirm-title { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
+.confirm-desc { font-size: 13px; color: var(--quiet); line-height: 1.5; margin-bottom: 18px; }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.confirm-cancel-btn {
+  appearance: none;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirm-cancel-btn:hover { filter: brightness(0.96); }
+.confirm-delete-btn {
+  appearance: none;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: #DC2626;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirm-delete-btn:hover { background: #B91C1C; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -1120,6 +1179,18 @@ body {
   <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
 </footer>
 
+<div class="modal-backdrop" id="confirmDeleteModal" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
+  <div class="modal-card confirm-modal-card">
+    <div id="confirmDeleteAvatarWrap"></div>
+    <div class="confirm-title" id="confirmDeleteTitle">캐릭터를 삭제할까요?</div>
+    <div class="confirm-desc" id="confirmDeleteDesc">이 캐릭터의 보스 설정과 클리어 기록이 함께 삭제되며 되돌릴 수 없어요.</div>
+    <div class="confirm-actions">
+      <button type="button" class="confirm-cancel-btn" id="cancelDeleteCharBtn">취소</button>
+      <button type="button" class="confirm-delete-btn" id="confirmDeleteCharBtn">삭제</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
   <div class="modal-card" style="max-width:520px;max-height:85vh;overflow-y:auto;">
     <div class="modal-head">
@@ -2086,15 +2157,39 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
   }
 };
 
+let pendingDeleteCharId = null;
+function openConfirmDeleteModal(c) {
+  pendingDeleteCharId = c.id;
+  const avWrap = document.getElementById('confirmDeleteAvatarWrap');
+  const titleEl = document.getElementById('confirmDeleteTitle');
+  if (avWrap) {
+    avWrap.innerHTML = c.avatar
+      ? `<img class="confirm-avatar" src="${c.avatar}" alt="${c.name}">`
+      : `<div class="confirm-avatar-ph">${(c.name || '?').slice(0, 1)}</div>`;
+  }
+  if (titleEl) titleEl.textContent = `"${c.name}" 캐릭터를 삭제할까요?`;
+  document.getElementById('confirmDeleteModal').classList.add('open');
+}
+function closeConfirmDeleteModal() {
+  pendingDeleteCharId = null;
+  document.getElementById('confirmDeleteModal').classList.remove('open');
+}
+document.getElementById('cancelDeleteCharBtn').onclick = closeConfirmDeleteModal;
+document.getElementById('confirmDeleteModal').addEventListener('click', (e) => {
+  if (e.target.id === 'confirmDeleteModal') closeConfirmDeleteModal();
+});
+document.getElementById('confirmDeleteCharBtn').onclick = () => {
+  const cid = pendingDeleteCharId;
+  closeConfirmDeleteModal();
+  if (cid) removeCharacterById(cid);
+};
 document.getElementById('charMenuDeleteBtn').onclick = (e) => {
   e.stopPropagation();
   const cid = openCharMenuId;
   const c = store.chars.find(x => x.id === cid);
   closeCharMenuPopover();
   if (!c) return;
-  if (confirm(`"${c.name}" 캐릭터를 삭제할까요?`)) {
-    removeCharacterById(cid);
-  }
+  openConfirmDeleteModal(c);
 };
 
 document.getElementById('exportBackupBtn').onclick = () => {
@@ -2155,7 +2250,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
