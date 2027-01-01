@@ -178,12 +178,24 @@ body {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
   min-height: 58px; padding: 10px 12px; border-radius: 14px; background: var(--fill); cursor: pointer;
 }
+.char-avatar-wrap {
+  width: 46px; height: 46px; border-radius: 12px; background: var(--card); overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
 .char-avatar {
-  width: 38px; height: 38px; border-radius: 10px; object-fit: cover; background: var(--card); flex-shrink: 0;
+  width: 46px; height: 46px; object-fit: contain; transform: scale(1.45); transform-origin: center 55%; display: block;
 }
 .char-avatar-ph {
-  width: 38px; height: 38px; border-radius: 10px; background: var(--card); color: var(--quiet);
-  display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; flex-shrink: 0;
+  width: 46px; height: 46px; border-radius: 12px; background: var(--card); color: var(--quiet);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; flex-shrink: 0;
+}
+.summary-row.editing {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.row-del-btn {
+  appearance: none; border: none; background: var(--card); color: var(--red);
+  font-family: inherit; font-size: 12px; font-weight: 700; height: 34px; padding: 0 10px;
+  border-radius: 10px; cursor: pointer; flex-shrink: 0;
 }
 .summary-name { font-size: 15px; font-weight: 700; }
 .summary-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
@@ -302,7 +314,10 @@ body {
   <section id="viewAll" class="card hidden">
     <div class="section-head">
       <h2 class="section-title">캐릭터별 주간 수익</h2>
-      <span class="section-note">탭해서 보스 체크</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="text-btn" id="refreshAvatarsBtn">외형 갱신</button>
+        <button type="button" class="text-btn" id="toggleEditCharsBtn">정리·삭제</button>
+      </div>
     </div>
     <div class="summary-list" id="summaryList"></div>
   </section>
@@ -518,6 +533,7 @@ let currentTier = 'all';
 let selectedCharId = localStorage.getItem('mbl_selected_char') || '__all__';
 let editingCharId = null;
 let pendingAvatar = '';
+let manageCharsMode = false;
 let pushTimer = null;
 let cloudSyncState = '';
 
@@ -699,16 +715,34 @@ function render() {
 
   if (isAll) {
     let gc = 0, gl = 0, gn = 0;
+    const topImg = document.querySelector('.title-group img');
+    if (topImg) topImg.src = 'icon.svg';
     const el = document.getElementById('summaryList');
+    document.getElementById('toggleEditCharsBtn').textContent = manageCharsMode ? '완료' : '정리·삭제';
     el.innerHTML = '';
+    if (store.chars.length === 0) {
+      el.innerHTML = '<div class="notice" style="text-align:center;padding:18px 4px;">등록된 캐릭터가 없어요. 위 [+ 추가] 버튼이나 [설정·동기화]에서 불러와 주세요.</div>';
+    }
     store.chars.forEach(c => {
       const st = calcChar(c.id, wk);
       gc += st.crystalSum; gl += st.lootSum; gn += st.countedCount;
       const r = document.createElement('div');
-      r.className = 'summary-row';
-      const av = c.avatar ? `<img class="char-avatar" src="${c.avatar}" alt="${c.name}">` : `<span class="char-avatar-ph">${c.name.slice(0, 1)}</span>`;
-      r.innerHTML = `${av}<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div><div class="summary-amount">${fmtMeso(st.total)}</div>`;
-      r.onclick = () => { selectedCharId = c.id; localStorage.setItem('mbl_selected_char', c.id); render(); };
+      r.className = `summary-row${manageCharsMode ? ' editing' : ''}`;
+      const av = c.avatar
+        ? `<span class="char-avatar-wrap"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" loading="lazy"></span>`
+        : `<span class="char-avatar-ph">${c.name.slice(0, 1)}</span>`;
+      const rightPart = manageCharsMode
+        ? `<button type="button" class="row-del-btn" data-del="${c.id}">삭제</button>`
+        : `<div class="summary-amount">${fmtMeso(st.total)}</div>`;
+      r.innerHTML = `${av}<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div>${rightPart}`;
+      if (manageCharsMode) {
+        r.querySelector('.row-del-btn').onclick = (e) => {
+          e.stopPropagation();
+          removeCharacterById(c.id);
+        };
+      } else {
+        r.onclick = () => { selectedCharId = c.id; localStorage.setItem('mbl_selected_char', c.id); render(); };
+      }
       el.appendChild(r);
     });
     document.getElementById('charSubtitle').textContent = `${store.chars.length}캐릭 전체 합산`;
@@ -723,8 +757,11 @@ function render() {
   }
 
   const cur = store.chars.find(c => c.id === selectedCharId) || store.chars[0];
+  if (!cur) { selectedCharId = '__all__'; render(); return; }
   const st = calcChar(cur.id, wk);
   document.getElementById('charSubtitle').textContent = cur.memo || cur.name;
+  const topImg = document.querySelector('.title-group img');
+  if (topImg) topImg.src = cur.avatar || 'icon.svg';
   document.getElementById('bossCardTitle').textContent = `${cur.name} 보스 체크`;
   document.getElementById('heroCaption').textContent = `${cur.name} 실수령 합계 (상위 12개 + 분배금)`;
   document.getElementById('totalAmount').innerHTML = `${fmtMeso(st.total)}<span class="unit">메소</span>`;
@@ -781,6 +818,57 @@ function openPartySheet(cid, boss) {
   document.getElementById('partySheet').classList.add('open');
 }
 
+function removeCharacterById(id) {
+  store.chars = store.chars.filter(x => x.id !== id);
+  delete store.cleared[id];
+  delete store.party[id];
+  delete store.loot[id];
+  if (selectedCharId === id) {
+    selectedCharId = '__all__';
+    localStorage.setItem('mbl_selected_char', '__all__');
+  }
+  saveStore();
+  render();
+}
+
+async function refreshMissingAvatars(forceAll = false) {
+  const key = (localStorage.getItem('mbl_nexon_key') || '').trim();
+  if (!key) {
+    document.getElementById('syncSheet').classList.add('open');
+    const fb = document.getElementById('nexonFeedback');
+    fb.className = 'notice err';
+    fb.textContent = '외형을 불러오려면 먼저 넥슨 오픈 API 키를 넣어 주세요.';
+    return;
+  }
+  const btn = document.getElementById('refreshAvatarsBtn');
+  if (btn) btn.textContent = '불러오는 중...';
+  let updated = 0;
+  for (let i = 0; i < store.chars.length; i++) {
+    const c = store.chars[i];
+    if (!forceAll && c.avatar) continue;
+    if (!c.name || c.name === '닉네임 설정') continue;
+    try {
+      const info = await fetchCharacterBasicByName(c.name);
+      if (!info.error && info.avatar) {
+        c.avatar = info.avatar;
+        c.memo = info.memo || c.memo;
+        updated++;
+        render();
+      }
+      await new Promise(r => setTimeout(r, 220));
+    } catch (_) {}
+  }
+  if (updated > 0) saveStore();
+  if (btn) btn.textContent = '외형 갱신';
+}
+
+document.getElementById('toggleEditCharsBtn').onclick = () => {
+  manageCharsMode = !manageCharsMode;
+  render();
+};
+
+document.getElementById('refreshAvatarsBtn').onclick = () => refreshMissingAvatars(true);
+
 function openCharSheet(c) {
   editingCharId = c ? c.id : null;
   pendingAvatar = c ? (c.avatar || '') : '';
@@ -790,7 +878,8 @@ function openCharSheet(c) {
   const fb = document.getElementById('lookupFeedback');
   fb.textContent = '';
   fb.classList.add('hidden');
-  document.getElementById('charDeleteBtn').classList.toggle('hidden', !c || c.id === 'main');
+  // Allow deleting ANY character
+  document.getElementById('charDeleteBtn').classList.toggle('hidden', !c);
   document.getElementById('charSheet').classList.add('open');
 }
 
@@ -864,15 +953,9 @@ document.getElementById('charForm').onsubmit = async (e) => {
 };
 
 document.getElementById('charDeleteBtn').onclick = () => {
-  if (!editingCharId || editingCharId === 'main') return;
-  store.chars = store.chars.filter(x => x.id !== editingCharId);
-  delete store.cleared[editingCharId];
-  delete store.party[editingCharId];
-  delete store.loot[editingCharId];
-  saveStore();
-  selectedCharId = '__all__';
+  if (!editingCharId) return;
+  removeCharacterById(editingCharId);
   document.getElementById('charSheet').classList.remove('open');
-  render();
 };
 
 document.getElementById('prevWeek').onclick = () => { weekOffset -= 1; render(); };
@@ -1003,20 +1086,28 @@ document.getElementById('nexonListBtn').onclick = async () => {
     const accounts = data.account_list || [];
     let added = 0;
     const existingNames = new Set(store.chars.map(c => c.name));
+    const candidates = [];
     accounts.forEach(acc => {
       (acc.character_list || []).forEach(ch => {
         const nm = ch.character_name;
         if (!nm || existingNames.has(nm)) return;
         if ((ch.character_level || 0) < 200) return;
-        const memo = `${ch.world_name || ''} · Lv.${ch.character_level || ''} ${ch.character_class || ''}`;
-        store.chars.push({ id: 'c' + (ch.ocid ? ch.ocid.slice(0, 10) : Date.now().toString(36) + added), name: nm, memo, avatar: '' });
-        existingNames.add(nm);
-        added++;
+        candidates.push(ch);
       });
     });
+    candidates.sort((a, b) => (b.character_level || 0) - (a.character_level || 0));
+    candidates.forEach(ch => {
+      const memo = `${ch.world_name || ''} · Lv.${ch.character_level || ''} ${ch.character_class || ''}`;
+      store.chars.push({ id: 'c' + (ch.ocid ? ch.ocid.slice(0, 10) : Date.now().toString(36) + added), name: ch.character_name, memo, avatar: '' });
+      existingNames.add(ch.character_name);
+      added++;
+    });
     if (added > 0) saveStore();
-    fb.className = 'notice ok'; fb.textContent = `200레벨 이상 캐릭터 ${added}명을 추가했어요!`;
+    fb.className = 'notice ok'; fb.textContent = `200레벨 이상 ${added}명을 추가했어요! 외형 이미지를 이어서 불러오는 중...`;
     render();
+    refreshMissingAvatars(false).then(() => {
+      fb.textContent = `완료! ${added}명 추가 + 외형 불러오기까지 마쳤어요. 필요 없는 캐릭터는 [정리·삭제]로 지우세요.`;
+    });
   } catch (err) {
     fb.className = 'notice err'; fb.textContent = err.message;
   }
