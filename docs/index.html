@@ -78,7 +78,30 @@ body {
 .title-group img { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
 .title-group h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
 .subtitle { font-size: 12px; color: var(--quiet); margin-top: 2px; }
-.top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.top-actions { display: flex; gap: 6px; flex-shrink: 0; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.apk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  background: #DCFCE7;
+  color: #15803D;
+  border: 1px solid #BBF7D0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 0 13px;
+  height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.apk-btn:active { transform: scale(.97); }
+@media (max-width: 520px) {
+  .topbar { flex-wrap: wrap; gap: 8px; }
+  .top-actions { width: 100%; justify-content: flex-end; }
+  .apk-btn, .sync-btn { height: 34px; font-size: 12px; padding: 0 11px; }
+}
 .sync-btn {
   appearance: none;
   border: none;
@@ -538,6 +561,7 @@ body {
       </div>
     </div>
     <div class="top-actions">
+      <a class="apk-btn" id="apkDownloadBtn" href="https://github.com/ppns12/maple-boss-ledger/releases/download/latest/maple-boss-ledger.apk" download>APK 다운로드</a>
       <button type="button" class="sync-btn" id="openSyncBtn">설정·동기화</button>
     </div>
   </header>
