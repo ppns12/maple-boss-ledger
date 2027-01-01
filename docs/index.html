@@ -248,6 +248,24 @@ body {
   appearance: none; border: none; background: var(--fill); color: var(--text);
   font-family: inherit; font-size: 12px; font-weight: 600; min-width: 44px; height: 36px; padding: 0 8px; border-radius: 10px; cursor: pointer;
 }
+.party-btn::after { content: ' ▾'; font-size: 9px; opacity: .65; }
+.party-popover {
+  position: fixed; z-index: 60; min-width: 148px; padding: 5px;
+  border-radius: 12px; background: var(--card);
+  border: 1px solid var(--fill);
+  box-shadow: 0 10px 28px rgb(0 0 0 / .22);
+  display: none; flex-direction: column; gap: 2px;
+}
+.party-popover.open { display: flex; }
+.party-opt {
+  appearance: none; border: none; background: transparent; color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 600;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 10px; border-radius: 8px; cursor: pointer; text-align: left;
+}
+.party-opt:hover { background: var(--fill); }
+.party-opt.active { background: var(--key); color: var(--on-key); }
+.party-opt .share-amt { font-size: 12px; opacity: .78; font-weight: 500; }
 .boss-row.cleared .party-btn { background: var(--card); }
 .boss-price { font-size: 13px; font-weight: 700; text-align: right; min-width: 68px; }
 .boss-row.excluded .boss-price { color: var(--faint); text-decoration: line-through; }
@@ -415,17 +433,8 @@ body {
   </div>
 </div>
 
-<!-- Party sheet -->
-<div class="backdrop" id="partySheet">
-  <div class="sheet">
-    <div class="sheet-head">
-      <h2 id="partySheetTitle">파티 인원 선택</h2>
-      <button type="button" class="del-btn" id="closePartySheet" aria-label="닫기">✕</button>
-    </div>
-    <div class="notice" id="partySheetSub"></div>
-    <div class="party-grid" id="partyGrid"></div>
-  </div>
-</div>
+<!-- Party dropdown popover -->
+<div class="party-popover" id="partyPopover" role="listbox"></div>
 
 <!-- Character sheet -->
 <div class="backdrop" id="charSheet">
@@ -861,7 +870,9 @@ function render() {
     row.className = `boss-row${done ? ' cleared' : ''}${excluded ? ' excluded' : ''}`;
     row.innerHTML = `<span class="check-box">✓</span><div class="boss-card-top"><img class="boss-avatar" src="${bimg}" alt="${b.name}" loading="lazy"><div class="boss-info"><span class="boss-name">${b.name}</span><div class="boss-tags"><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}${excluded ? '<span class="diff-tag">초과</span>' : ''}</div></div></div><div class="boss-card-bottom"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
     row.onclick = (e) => {
-      if (e.target.closest('.party-btn')) { e.stopPropagation(); openPartySheet(cur.id, b); return; }
+      const pbtn = e.target.closest('.party-btn');
+      if (pbtn) { e.stopPropagation(); openPartyPopover(pbtn, cur.id, b); return; }
+      closePartyPopover();
       setCleared(cur.id, wk, b.key, !done);
       render();
     };
@@ -879,22 +890,54 @@ function render() {
   });
 }
 
-function openPartySheet(cid, boss) {
-  const cur = Math.min(getParty(cid, boss.key), boss.maxParty);
-  document.getElementById('partySheetTitle').textContent = `${boss.name} (${boss.diff})`;
-  document.getElementById('partySheetSub').textContent = `기본 파티 인원 (최대 ${boss.maxParty}인)`;
-  const g = document.getElementById('partyGrid');
-  g.innerHTML = '';
-  for (let i = 1; i <= boss.maxParty; i++) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = `party-choice${i === cur ? ' active' : ''}`;
-    b.textContent = `${i}인`;
-    b.onclick = () => { setParty(cid, boss.key, i); document.getElementById('partySheet').classList.remove('open'); render(); };
-    g.appendChild(b);
-  }
-  document.getElementById('partySheet').classList.add('open');
+let openPartyKey = null;
+function closePartyPopover() {
+  const pop = document.getElementById('partyPopover');
+  if (pop) pop.classList.remove('open');
+  openPartyKey = null;
 }
+function openPartyPopover(anchorEl, cid, boss) {
+  const pop = document.getElementById('partyPopover');
+  const key = `${cid}|${boss.key}`;
+  if (pop.classList.contains('open') && openPartyKey === key) {
+    closePartyPopover();
+    return;
+  }
+  openPartyKey = key;
+  const cur = Math.min(getParty(cid, boss.key), boss.maxParty);
+  pop.innerHTML = '';
+  for (let i = 1; i <= boss.maxParty; i++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `party-opt${i === cur ? ' active' : ''}`;
+    btn.innerHTML = `<span>${i}인</span><span class="share-amt">${fmtMeso(Math.floor(boss.price / i))}</span>`;
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      setParty(cid, boss.key, i);
+      closePartyPopover();
+      render();
+    };
+    pop.appendChild(btn);
+  }
+  pop.classList.add('open');
+  const rect = anchorEl.getBoundingClientRect();
+  const popW = Math.max(pop.offsetWidth, 148);
+  const popH = pop.offsetHeight;
+  let left = rect.left;
+  if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+  if (left < 10) left = 10;
+  let top = rect.bottom + 6;
+  if (top + popH > window.innerHeight - 10) top = Math.max(10, rect.top - popH - 6);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+}
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('#partyPopover') && !e.target.closest('.party-btn')) closePartyPopover();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closePartyPopover();
+});
+window.addEventListener('scroll', closePartyPopover, { passive: true });
 
 function removeCharacterById(id) {
   store.chars = store.chars.filter(x => x.id !== id);
@@ -997,8 +1040,10 @@ document.getElementById('lookupCharBtn').onclick = async () => {
 
 document.getElementById('editCharBtn').onclick = () => openCharSheet(store.chars.find(c => c.id === selectedCharId));
 document.getElementById('closeCharSheet').onclick = () => document.getElementById('charSheet').classList.remove('open');
-document.getElementById('closePartySheet').onclick = () => document.getElementById('partySheet').classList.remove('open');
 document.getElementById('closeSyncSheet').onclick = () => document.getElementById('syncSheet').classList.remove('open');
+document.querySelectorAll('.backdrop').forEach(bd => {
+  bd.addEventListener('click', (e) => { if (e.target === bd) bd.classList.remove('open'); });
+});
 
 document.getElementById('charForm').onsubmit = async (e) => {
   e.preventDefault();
