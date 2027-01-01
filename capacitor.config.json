@@ -1,0 +1,12 @@
+{
+  "appId": "com.ppns12.maplebossledger",
+  "appName": "보스 메소 기록장",
+  "webDir": "docs",
+  "server": {
+    "url": "https://ppns12.github.io/maple-boss-ledger/",
+    "cleartext": false
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
