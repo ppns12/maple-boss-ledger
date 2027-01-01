@@ -636,6 +636,22 @@ body {
   background: #DC2626; color: #FFFFFF; border: none;
 }
 .char-menu-btn.delete:hover { background: #B91C1C; }
+.char-menu-move-row {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+}
+.char-menu-move-btn {
+  appearance: none; font-family: inherit; font-size: 12px; font-weight: 700;
+  height: 32px; padding: 0 8px; border-radius: 999px; cursor: pointer;
+  background: #F8FAFC; color: var(--text); border: 1px solid #CBD5E1;
+  display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+  white-space: nowrap;
+}
+.char-menu-move-btn:hover:not(:disabled) { background: #E2E8F0; }
+.char-menu-move-btn:disabled { opacity: .4; cursor: default; }
+.char-dash-card[draggable="true"] { cursor: grab; }
+.char-dash-card.dragging { opacity: .48; cursor: grabbing; }
+.char-dash-card.drag-over { outline: 2px dashed #2563EB; outline-offset: -2px; background: #F0F7FF; }
+.sync-divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0 12px; }
 .party-opt {
   appearance: none; border: none; background: transparent; color: var(--text);
   font-family: inherit; font-size: 13px; font-weight: 600;
@@ -852,6 +868,10 @@ body {
 
 <!-- Character action menu popover (⋮) -->
 <div class="char-menu-popover" id="charMenuPopover" role="menu">
+  <div class="char-menu-move-row">
+    <button type="button" class="char-menu-move-btn" id="charMenuPrevBtn" aria-label="앞으로 이동">← 앞</button>
+    <button type="button" class="char-menu-move-btn" id="charMenuNextBtn" aria-label="뒤로 이동">뒤 →</button>
+  </div>
   <button type="button" class="char-menu-btn refresh" id="charMenuRefreshBtn">↻ 최신화</button>
   <button type="button" class="char-menu-btn delete" id="charMenuDeleteBtn">✕ 삭제</button>
 </div>
@@ -917,6 +937,17 @@ body {
       <button type="button" class="secondary-btn" id="cloudPushBtn">클라우드 저장</button>
     </div>
     <div class="notice" id="cloudFeedback"></div>
+    <hr class="sync-divider">
+    <div class="field" style="margin-bottom:8px;">
+      <label>💾 파일 백업 · 복원 (JSON)</label>
+      <div style="font-size:12px;color:var(--quiet);line-height:1.45;">API 키·클라우드 키는 제외하고 캐릭터·보스 설정·클리어 기록만 안전하게 파일로 저장하거나 복원해요.</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="secondary-btn" id="exportBackupBtn">백업 저장</button>
+      <button type="button" class="secondary-btn" id="importBackupBtn">백업 불러오기</button>
+    </div>
+    <input type="file" id="importBackupFile" accept=".json,application/json" style="display:none;">
+    <div class="notice" id="backupFeedback"></div>
   </div>
 </div>
 
@@ -1307,6 +1338,44 @@ function render() {
 
       const card = document.createElement('div');
       card.className = 'char-dash-card';
+      card.dataset.cid = c.id;
+      if (!manageCharsMode && store.chars.length > 1) {
+        card.setAttribute('draggable', 'true');
+        card.addEventListener('dragstart', (e) => {
+          if (e.target.closest('button, input, a')) { e.preventDefault(); return; }
+          window.__dragCharId = c.id;
+          card.classList.add('dragging');
+          try { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', c.id); } catch (_) {}
+        });
+        card.addEventListener('dragend', () => {
+          window.__dragCharId = null;
+          card.classList.remove('dragging');
+          document.querySelectorAll('.char-dash-card.drag-over').forEach(el => el.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          if (!window.__dragCharId || window.__dragCharId === c.id) return;
+          e.preventDefault();
+          try { e.dataTransfer.dropEffect = 'move'; } catch (_) {}
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', (e) => {
+          if (!card.contains(e.relatedTarget)) card.classList.remove('drag-over');
+        });
+        card.addEventListener('drop', (e) => {
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          const fromId = window.__dragCharId || (e.dataTransfer ? e.dataTransfer.getData('text/plain') : '');
+          window.__dragCharId = null;
+          if (!fromId || fromId === c.id) return;
+          const fromIdx = store.chars.findIndex(x => x.id === fromId);
+          const toIdx = store.chars.findIndex(x => x.id === c.id);
+          if (fromIdx < 0 || toIdx < 0 || fromIdx === toIdx) return;
+          const [moved] = store.chars.splice(fromIdx, 1);
+          store.chars.splice(toIdx, 0, moved);
+          saveStore();
+          render();
+        });
+      }
       const av = c.avatar
         ? `<span class="char-avatar-wrap"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" loading="lazy"></span>`
         : `<span class="char-avatar-ph">${c.name.slice(0, 1)}</span>`;
@@ -1736,6 +1805,11 @@ function openCharMenuPopover(anchorEl, cid) {
   const rBtn = document.getElementById('charMenuRefreshBtn');
   rBtn.textContent = '↻ 최신화';
   rBtn.disabled = false;
+  const idx = store.chars.findIndex(x => x.id === cid);
+  const prevBtn = document.getElementById('charMenuPrevBtn');
+  const nextBtn = document.getElementById('charMenuNextBtn');
+  if (prevBtn) prevBtn.disabled = idx <= 0;
+  if (nextBtn) nextBtn.disabled = idx < 0 || idx >= store.chars.length - 1;
   pop.classList.add('open');
   const rect = anchorEl.getBoundingClientRect();
   const popW = Math.max(pop.offsetWidth, 132);
@@ -1749,6 +1823,27 @@ function openCharMenuPopover(anchorEl, cid) {
   pop.style.top = `${top}px`;
 }
 
+function moveCharOrder(cid, delta) {
+  const idx = store.chars.findIndex(x => x.id === cid);
+  const target = idx + delta;
+  if (idx < 0 || target < 0 || target >= store.chars.length) return;
+  const [moved] = store.chars.splice(idx, 1);
+  store.chars.splice(target, 0, moved);
+  saveStore();
+  render();
+}
+document.getElementById('charMenuPrevBtn').onclick = (e) => {
+  e.stopPropagation();
+  const cid = openCharMenuId;
+  closeCharMenuPopover();
+  if (cid) moveCharOrder(cid, -1);
+};
+document.getElementById('charMenuNextBtn').onclick = (e) => {
+  e.stopPropagation();
+  const cid = openCharMenuId;
+  closeCharMenuPopover();
+  if (cid) moveCharOrder(cid, 1);
+};
 document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
   e.stopPropagation();
   const cid = openCharMenuId;
@@ -1840,6 +1935,59 @@ document.getElementById('charMenuDeleteBtn').onclick = (e) => {
   if (!c) return;
   if (confirm(`"${c.name}" 캐릭터를 삭제할까요?`)) {
     removeCharacterById(cid);
+  }
+};
+
+document.getElementById('exportBackupBtn').onclick = () => {
+  const fb = document.getElementById('backupFeedback');
+  try {
+    const today = new Date();
+    const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const payload = {
+      app: 'maple-boss-ledger',
+      version: 1,
+      exported_at: today.toISOString(),
+      store,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `피피의-보스수익-백업-${ymd}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 100);
+    if (fb) { fb.className = 'notice ok'; fb.textContent = `백업 파일 저장 완료! (캐릭터 ${store.chars.length}명)`; }
+  } catch (err) {
+    if (fb) { fb.className = 'notice err'; fb.textContent = `백업 저장 실패: ${err.message}`; }
+  }
+};
+document.getElementById('importBackupBtn').onclick = () => {
+  const input = document.getElementById('importBackupFile');
+  if (input) { input.value = ''; input.click(); }
+};
+document.getElementById('importBackupFile').onchange = async (e) => {
+  const fb = document.getElementById('backupFeedback');
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = JSON.parse(text);
+    const nextStore = (parsed && parsed.store && Array.isArray(parsed.store.chars))
+      ? parsed.store
+      : (parsed && Array.isArray(parsed.chars) ? parsed : null);
+    if (!nextStore) throw new Error('올바른 백업 JSON 파일이 아니에요.');
+    if (!confirm(`백업 파일의 캐릭터 ${nextStore.chars.length}명과 기록으로 현재 데이터를 덮어쓸까요?`)) return;
+    store = { ...JSON.parse(JSON.stringify(DEFAULT_STORE)), ...nextStore };
+    if (!store.chars || store.chars.length === 0) store.chars = JSON.parse(JSON.stringify(DEFAULT_STORE.chars));
+    if (selectedCharId !== '__all__' && !store.chars.some(x => x.id === selectedCharId)) {
+      selectedCharId = '__all__';
+      localStorage.setItem('mbl_selected_char', '__all__');
+    }
+    saveStore();
+    render();
+    if (fb) { fb.className = 'notice ok'; fb.textContent = `복원 완료! (캐릭터 ${store.chars.length}명 반영됨)`; }
+  } catch (err) {
+    if (fb) { fb.className = 'notice err'; fb.textContent = `복원 실패: ${err.message}`; }
   }
 };
 
