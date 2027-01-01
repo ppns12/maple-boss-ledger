@@ -59,12 +59,22 @@ body {
   min-width: 0;
   cursor: pointer;
   user-select: none;
-  border-radius: 10px;
-  padding: 2px 4px;
-  margin: -2px -4px;
-  transition: opacity .15s;
+  border-radius: 14px;
+  padding: 6px 12px 6px 8px;
+  margin: -4px 0 -4px -4px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+  transition: background .15s, border-color .15s, transform .08s;
 }
-.title-group:active { opacity: .65; }
+.title-group:hover {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+}
+.title-group:active {
+  transform: scale(.98);
+  opacity: .88;
+}
 .title-group img { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
 .title-group h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
 .subtitle { font-size: 12px; color: var(--quiet); margin-top: 2px; }
