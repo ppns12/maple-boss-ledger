@@ -1108,12 +1108,14 @@ function render() {
         </div>
         <div class="char-dash-kpi">
           <div>
-            <div class="kpi-label">예상 수익</div>
-            <div class="kpi-val green">${fmtMeso(estTotal)}</div>
+            <div class="kpi-label">예상 수익 (주간)</div>
+            <div class="kpi-val green">${fmtMeso(estWeekly)}</div>
+            ${estMonthly > 0 ? `<div style="font-size:10.5px;color:#7C3AED;font-weight:700;margin-top:2px;">월간 +${fmtMeso(estMonthly)}</div>` : ''}
           </div>
           <div style="text-align:right;">
             <div class="kpi-label">현재 달성</div>
-            <div class="kpi-val accent">${fmtMeso(st.total)}</div>
+            <div class="kpi-val accent">${fmtMeso(st.crystalSum + st.lootSum)}</div>
+            ${st.monthlySum > 0 ? `<div style="font-size:10.5px;color:#7C3AED;font-weight:700;margin-top:2px;">월간 +${fmtMeso(st.monthlySum)}</div>` : ''}
           </div>
         </div>
         <div class="char-dash-bar">
@@ -1359,11 +1361,11 @@ function renderPresetModal() {
   const estMonthly = pickedMonthly.reduce((s, b) => s + Math.floor(b.price / (presetDraftParty[b.key] || 1)), 0);
 
   const overLimit = pickedWeekly.length > 12;
-  document.getElementById('presetEstText').textContent = fmtExactMeso(estWeekly + estMonthly);
+  document.getElementById('presetEstText').textContent = fmtExactMeso(estWeekly);
   const cntEl = document.getElementById('presetCountText');
   cntEl.textContent = overLimit
     ? `주간 ${pickedWeekly.length}/12마리 초과! (12마리 이하로 줄여 주세요)`
-    : `예상 수익 · 주간 ${pickedWeekly.length}/12${pickedMonthly.length ? ' · 월간 ' + pickedMonthly.length : ''}`;
+    : `주간 예상 수익 · ${pickedWeekly.length}/12${estMonthly > 0 ? ' · 월간 +' + fmtMeso(estMonthly) : ''}`;
   cntEl.classList.toggle('over-limit', overLimit);
   const saveBtn = document.getElementById('presetDoneBtn');
   saveBtn.textContent = overLimit ? `저장 불가 (주간 ${pickedWeekly.length}/12)` : `저장 (${pickedKeys.length})`;
