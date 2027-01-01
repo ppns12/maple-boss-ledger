@@ -173,7 +173,8 @@ body {
   font-family: inherit; font-size: 13px; font-weight: 600; padding: 0 13px; height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .pill.active { background: var(--key); color: var(--on-key); }
-.summary-list, .boss-list { display: flex; flex-direction: column; gap: 6px; }
+.summary-list { display: flex; flex-direction: column; gap: 6px; }
+.boss-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .summary-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
   min-height: 58px; padding: 10px 12px; border-radius: 14px; background: var(--fill); cursor: pointer;
@@ -201,16 +202,36 @@ body {
 .summary-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
 .summary-amount { font-size: 15px; font-weight: 700; }
 .boss-row {
-  display: grid; grid-template-columns: 24px 36px minmax(0, 1fr) auto; align-items: center; gap: 9px;
-  min-height: 56px; padding: 8px 6px; border-radius: 12px; cursor: pointer;
+  position: relative;
+  display: flex; flex-direction: column; gap: 7px;
+  padding: 9px 10px; border-radius: 14px; background: var(--fill); cursor: pointer;
+  border: 1.5px solid transparent; transition: border-color .15s, background .15s;
+  min-width: 0;
+}
+.boss-row.cleared { border-color: var(--text); }
+.boss-row.excluded { opacity: .65; }
+.boss-card-top {
+  display: flex; align-items: center; gap: 8px; min-width: 0;
 }
 .boss-avatar {
   width: 38px; height: 38px; border-radius: 10px; display: block; flex-shrink: 0;
   object-fit: cover; background: #1A1D24;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12);
 }
+.boss-row .check-box {
+  position: absolute; top: 7px; right: 7px; width: 20px; height: 20px; font-size: 11px;
+}
+.boss-card-top .boss-info { min-width: 0; flex: 1; padding-right: 18px; }
+.boss-card-top .boss-name { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.boss-card-top .boss-tags { display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap; }
+.boss-card-top .diff-tag { margin-left: 0; font-size: 10px; padding: 1px 5px; }
+.boss-card-bottom {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.boss-card-bottom .party-btn { height: 26px; padding: 0 8px; font-size: 11px; border-radius: 8px; }
+.boss-card-bottom .boss-price { font-size: 13px; font-weight: 700; white-space: nowrap; }
 .monthly-badge {
-  font-size: 10px; font-weight: 700; color: #FFFFFF; background: #7C3AED; padding: 2px 6px; border-radius: 999px; margin-left: 4px;
+  font-size: 10px; font-weight: 700; color: #FFFFFF; background: #7C3AED; padding: 1px 5px; border-radius: 999px;
 }
 .boss-row.cleared { background: var(--fill); }
 .check-box {
@@ -551,11 +572,6 @@ const BOSSES = [
   { key: '스우:노말', name: '스우', diff: '노말', tier: 'mid', price: 8350000, maxParty: 6 },
   { key: '파풀라투스:카오스', name: '파풀라투스', diff: '카오스', tier: 'low', price: 6550000, maxParty: 6 },
   { key: '벨룸:카오스', name: '벨룸', diff: '카오스', tier: 'low', price: 4640000, maxParty: 6 },
-  { key: '매그너스:하드', name: '매그너스', diff: '하드', tier: 'low', price: 4280000, maxParty: 6 },
-  { key: '피에르:카오스', name: '피에르', diff: '카오스', tier: 'low', price: 4080000, maxParty: 6 },
-  { key: '반반:카오스', name: '반반', diff: '카오스', tier: 'low', price: 4070000, maxParty: 6 },
-  { key: '블러디퀸:카오스', name: '블러디퀸', diff: '카오스', tier: 'low', price: 4070000, maxParty: 6 },
-  { key: '자쿰:카오스', name: '자쿰', diff: '카오스', tier: 'low', price: 4040000, maxParty: 6 },
 ];
 
 const DEFAULT_STORE = {
@@ -844,7 +860,7 @@ function render() {
     const bimg = BOSS_IMAGES[b.styleKey || b.name] || '';
     const row = document.createElement('div');
     row.className = `boss-row${done ? ' cleared' : ''}${excluded ? ' excluded' : ''}`;
-    row.innerHTML = `<span class="check-box">✓</span><img class="boss-avatar" src="${bimg}" alt="${b.name}" loading="lazy"><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div><div class="boss-sub">${b.monthly ? '월간 보스 · 12마리 제외 · 1인 ' + fmtMeso(b.price) : (excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price))}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
+    row.innerHTML = `<span class="check-box">✓</span><div class="boss-card-top"><img class="boss-avatar" src="${bimg}" alt="${b.name}" loading="lazy"><div class="boss-info"><span class="boss-name">${b.name}</span><div class="boss-tags"><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}${excluded ? '<span class="diff-tag">초과</span>' : ''}</div></div></div><div class="boss-card-bottom"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
     row.onclick = (e) => {
       if (e.target.closest('.party-btn')) { e.stopPropagation(); openPartySheet(cur.id, b); return; }
       setCleared(cur.id, wk, b.key, !done);
