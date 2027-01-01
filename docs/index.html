@@ -649,6 +649,7 @@ body {
         </div>
       </div>
       <div class="preset-head-right">
+        <button type="button" class="preset-sort-btn" id="presetClearAllBtn" style="color:var(--red);border-color:#FECACA;background:#FEF2F2;">전체해제</button>
         <button type="button" class="preset-sort-btn" id="presetSortBtn">역순 ↓</button>
         <div class="preset-est-wrap">
           <div class="preset-est-val" id="presetEstText">0 메소</div>
@@ -1409,6 +1410,10 @@ function renderPresetModal() {
   });
 }
 
+document.getElementById('presetClearAllBtn').onclick = () => {
+  presetDraftSel = {};
+  renderPresetModal();
+};
 document.getElementById('presetSortBtn').onclick = () => {
   presetSortDesc = !presetSortDesc;
   renderPresetModal();
