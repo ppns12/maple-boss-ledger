@@ -9,30 +9,23 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
 :root {
-  --ground: #F6F7F9;
+  --ground: #F3F5F9;
   --card: #FFFFFF;
-  --fill: #F3F4F6;
-  --text: #111214;
-  --quiet: #6B7078;
-  --faint: #9AA0A8;
-  --key: #111214;
+  --fill: #F4F6FA;
+  --chip: #EEF2F6;
+  --chip-text: #334155;
+  --chip-done-bg: #DCFCE7;
+  --chip-done-text: #166534;
+  --chip-done-border: #86EFAC;
+  --border: #E5E9F0;
+  --text: #111827;
+  --quiet: #64748B;
+  --faint: #94A3B8;
+  --key: #15803D;
   --on-key: #FFFFFF;
-  --green: #16A34A;
+  --green: #15803D;
+  --accent: #6D28D9;
   --red: #DC2626;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --ground: #101114;
-    --card: #1B1D22;
-    --fill: rgb(255 255 255 / .08);
-    --text: #F4F5F7;
-    --quiet: #B6BAC4;
-    --faint: #7E8490;
-    --key: #F4F5F7;
-    --on-key: #111214;
-    --green: #4ADE80;
-    --red: #F87171;
-  }
 }
 * { box-sizing: border-box; }
 body {
@@ -184,8 +177,9 @@ body {
 }
 .char-dash-card {
   display: flex; flex-direction: column; gap: 10px;
-  padding: 14px; border-radius: 16px; background: var(--fill);
-  border: 1.5px solid transparent; min-width: 0;
+  padding: 15px; border-radius: 18px; background: var(--card);
+  border: 1px solid var(--border); min-width: 0;
+  box-shadow: 0 1px 3px rgb(15 23 42 / .04);
 }
 .char-dash-head {
   display: flex; align-items: center; gap: 10px; min-width: 0;
@@ -193,43 +187,52 @@ body {
 .char-dash-head-info { min-width: 0; flex: 1; }
 .char-dash-kpi {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-  background: var(--card); border-radius: 12px; padding: 9px 11px;
+  background: var(--fill); border-radius: 12px; padding: 10px 12px;
 }
 .kpi-label { font-size: 11px; color: var(--quiet); font-weight: 500; }
-.kpi-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+.kpi-val { font-size: 16px; font-weight: 800; margin-top: 2px; letter-spacing: -0.02em; }
 .kpi-val.green { color: var(--green); }
-.kpi-val.accent { color: #7C3AED; }
+.kpi-val.accent { color: var(--accent); }
 .char-dash-bar {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
 }
 .char-dash-bar-title { font-size: 12px; font-weight: 700; color: var(--quiet); }
-.char-dash-actions { display: flex; gap: 4px; }
+.char-dash-actions { display: flex; gap: 5px; }
 .chip-action-btn {
-  appearance: none; border: 1px solid var(--faint); background: var(--card); color: var(--text);
-  font-family: inherit; font-size: 11px; font-weight: 700; height: 26px; padding: 0 8px;
+  appearance: none; border: 1px solid #CBD5E1; background: var(--card); color: #334155;
+  font-family: inherit; font-size: 11px; font-weight: 700; height: 27px; padding: 0 9px;
   border-radius: 999px; cursor: pointer; white-space: nowrap;
 }
-.chip-action-btn.primary { border-color: var(--green); color: var(--green); }
-.chip-action-btn.all-done { background: var(--green); border-color: var(--green); color: #052e16; }
+.chip-action-btn:hover { background: var(--fill); }
+.chip-action-btn.primary { border-color: #16A34A; color: #15803D; background: #F0FDF4; }
+.chip-action-btn.all-done { background: #16A34A; border-color: #16A34A; color: #FFFFFF; }
 .boss-chip-list {
   display: flex; flex-wrap: wrap; gap: 5px;
 }
 .boss-chip {
-  appearance: none; border: none; background: var(--card); color: var(--text);
-  font-family: inherit; font-size: 11px; font-weight: 600;
+  appearance: none; border: 1px solid transparent; background: var(--chip); color: var(--chip-text);
+  font-family: inherit; font-size: 11.5px; font-weight: 600;
   display: inline-flex; align-items: center; gap: 4px;
-  padding: 4px 7px; border-radius: 8px; cursor: pointer; line-height: 1.2;
+  padding: 5px 8px; border-radius: 8px; cursor: pointer; line-height: 1.2;
 }
 .boss-chip img {
   width: 16px; height: 16px; border-radius: 4px; object-fit: cover; flex-shrink: 0;
 }
 .boss-chip.cleared {
-  background: var(--green); color: #052e16; font-weight: 700;
+  background: var(--chip-done-bg); color: var(--chip-done-text); border-color: var(--chip-done-border); font-weight: 700;
 }
-.boss-chip .chip-party { opacity: .7; font-size: 10px; }
+.boss-chip .chip-party { opacity: .7; font-size: 10.5px; }
 .boss-chip-empty {
   font-size: 11px; color: var(--quiet); padding: 4px 2px;
 }
+.back-to-all-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 700; height: 36px; padding: 0 14px;
+  border-radius: 999px; cursor: pointer; align-self: flex-start;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .04);
+}
+#viewAll.card { background: transparent; padding: 0; box-shadow: none; }
+#viewAll > .section-head { padding: 2px 4px 4px; }
 .boss-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .summary-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
@@ -386,7 +389,7 @@ body {
     </div>
   </header>
 
-  <nav class="char-strip" id="charStrip" aria-label="캐릭터 선택"></nav>
+  <nav class="char-strip hidden" id="charStrip" aria-label="캐릭터 선택"></nav>
 
   <section class="hero">
     <div class="week-row">
@@ -418,6 +421,7 @@ body {
     <div class="section-head">
       <h2 class="section-title">캐릭터별 주간 수익</h2>
       <div style="display:flex;gap:6px;align-items:center;">
+        <button type="button" class="text-btn" id="addCharTopBtn">+ 캐릭 추가</button>
         <button type="button" class="text-btn" id="refreshAvatarsBtn">외형 갱신</button>
         <button type="button" class="text-btn" id="toggleEditCharsBtn">정리·삭제</button>
       </div>
@@ -426,6 +430,7 @@ body {
   </section>
 
   <div id="viewChar" style="display:flex;flex-direction:column;gap:12px;">
+    <button type="button" class="back-to-all-btn" id="backToAllBtn">← 전체 캐릭터로</button>
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="boss">주간 보스</button>
       <button type="button" class="tab-btn" data-tab="loot">드롭·분배금</button>
@@ -1188,6 +1193,8 @@ document.getElementById('lookupCharBtn').onclick = async () => {
 };
 
 document.getElementById('editCharBtn').onclick = () => openCharSheet(store.chars.find(c => c.id === selectedCharId));
+document.getElementById('addCharTopBtn').onclick = () => openCharSheet(null);
+document.getElementById('backToAllBtn').onclick = () => { selectedCharId = '__all__'; localStorage.setItem('mbl_selected_char', '__all__'); render(); };
 document.getElementById('closeCharSheet').onclick = () => document.getElementById('charSheet').classList.remove('open');
 document.getElementById('closeSyncSheet').onclick = () => document.getElementById('syncSheet').classList.remove('open');
 document.querySelectorAll('.backdrop').forEach(bd => {
