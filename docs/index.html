@@ -122,6 +122,8 @@ body {
 .sunday-list { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text); }
 .sunday-notes { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #FFFBEB; border: 1px solid #FDE68A; font-size: 12.5px; line-height: 1.5; color: #78350F; }
 .sunday-notes ul { margin: 4px 0 0; padding-left: 16px; }
+.sunday-img-wrap { margin: 10px 0 12px; max-height: 62vh; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border, #E5E9F0); background: #F8FAFC; }
+.sunday-img-wrap img { display: block; width: 100%; height: auto; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -836,7 +838,7 @@ body {
 </div>
 
 <div class="modal-backdrop" id="sundayModal" role="dialog" aria-modal="true" aria-labelledby="sundayModalTitle">
-  <div class="modal-card" style="max-width:440px;">
+  <div class="modal-card" style="max-width:560px;max-height:90vh;overflow-y:auto;">
     <div class="modal-head">
       <div class="modal-title" id="sundayModalTitle">☀️ 썬데이 메이플</div>
       <button type="button" class="icon-btn" id="closeSundayModal" aria-label="닫기">✕</button>
@@ -847,8 +849,12 @@ body {
       <strong>유의사항</strong>
       <ul id="sundayModalNotes"></ul>
     </div>
-    <div style="display:flex;gap:8px;justify-content:flex-end;">
-      <a id="sundayOfficialLink" class="apk-btn" style="background:#FFFBEB;color:#92400E;border-color:#FCD34D;" target="_blank" rel="noopener noreferrer">공식 공지 보기</a>
+    <div class="sunday-img-wrap hidden" id="sundayModalImgWrap">
+      <img id="sundayModalImg" alt="썬데이 메이플 공식 공지 이미지">
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <button type="button" class="apk-btn" id="sundayToggleImgBtn" style="background:#FFFBEB;color:#92400E;border-color:#FCD34D;">공식 공지 이미지 보기</button>
+      <a id="sundayOfficialLink" class="sync-btn" style="display:inline-flex;align-items:center;text-decoration:none;border:1px solid #E5E9F0;" target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>
       <button type="button" class="sync-btn" id="sundayDoneBtn">닫기</button>
     </div>
   </div>
@@ -2173,6 +2179,16 @@ function applySundayData(d) {
       nw.classList.add('hidden');
     }
   }
+  const imgWrap = document.getElementById('sundayModalImgWrap');
+  const imgEl = document.getElementById('sundayModalImg');
+  const toggleBtn = document.getElementById('sundayToggleImgBtn');
+  if (imgEl && d.image) {
+    imgEl.src = `${d.image}?t=${Date.now()}`;
+    if (toggleBtn) toggleBtn.classList.remove('hidden');
+  } else if (toggleBtn) {
+    toggleBtn.classList.add('hidden');
+  }
+  if (imgWrap) imgWrap.classList.add('hidden');
   const linkEl = document.getElementById('sundayOfficialLink');
   if (linkEl && d.url) linkEl.href = d.url;
 }
@@ -2182,7 +2198,22 @@ function loadSundayInfo() {
     .then(d => { if (d) applySundayData(d); })
     .catch(() => {});
 }
-document.getElementById('sundayBtn').onclick = () => document.getElementById('sundayModal').classList.add('open');
+document.getElementById('sundayBtn').onclick = () => {
+  document.getElementById('sundayModal').classList.add('open');
+  const imgWrap = document.getElementById('sundayModalImgWrap');
+  const toggleBtn = document.getElementById('sundayToggleImgBtn');
+  if (imgWrap && toggleBtn && sundayData && sundayData.image) {
+    imgWrap.classList.remove('hidden');
+    toggleBtn.textContent = '공식 공지 이미지 숨기기';
+  }
+};
+document.getElementById('sundayToggleImgBtn').onclick = () => {
+  const imgWrap = document.getElementById('sundayModalImgWrap');
+  const toggleBtn = document.getElementById('sundayToggleImgBtn');
+  if (!imgWrap || !toggleBtn) return;
+  const hidden = imgWrap.classList.toggle('hidden');
+  toggleBtn.textContent = hidden ? '공식 공지 이미지 보기' : '공식 공지 이미지 숨기기';
+};
 document.getElementById('closeSundayModal').onclick = () => document.getElementById('sundayModal').classList.remove('open');
 document.getElementById('sundayDoneBtn').onclick = () => document.getElementById('sundayModal').classList.remove('open');
 document.getElementById('sundayModal').addEventListener('click', (e) => {
