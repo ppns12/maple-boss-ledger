@@ -1555,6 +1555,7 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
     if (info.memo) c.memo = info.memo;
 
     let newlyMarked = 0;
+    let unmarked = 0;
     try {
       const idRes = await fetch(`https://open.api.nexon.com/maplestory/v1/id?character_name=${encodeURIComponent(c.name)}`, { headers: { 'x-nxopen-api-key': key } });
       if (idRes.ok) {
@@ -1566,26 +1567,43 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
             const wk = getWeekStartISO(0);
             const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
             const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
-            (data.boss_contents || []).forEach(b => {
-              if (String(b.complete_flag).toLowerCase() === 'true') {
-                const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
-                if (!BOSSES.some(x => x.key === bk)) return;
-                if (presetSet && !presetSet.has(bk)) return;
-                if (!isCleared(c.id, wk, bk)) {
-                  const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
-                  if (!store.cleared[c.id]) store.cleared[c.id] = {};
-                  if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
-                  store.cleared[c.id][periodKey][bk] = 1;
-                  newlyMarked++;
+            const bossList = data.boss_contents || [];
+            if (bossList.length > 0) {
+              const clearedInGame = new Set();
+              bossList.forEach(b => {
+                if (String(b.complete_flag).toLowerCase() === 'true') {
+                  clearedInGame.add(`${normBoss(b.content_name)}:${normDiff(b.difficulty)}`);
                 }
-              }
-            });
+              });
+              const targets = presetSet ? Array.from(presetSet) : BOSSES.map(x => x.key);
+              targets.forEach(bk => {
+                if (!BOSSES.some(x => x.key === bk)) return;
+                const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
+                const wasCleared = isCleared(c.id, wk, bk);
+                if (clearedInGame.has(bk)) {
+                  if (!wasCleared) {
+                    if (!store.cleared[c.id]) store.cleared[c.id] = {};
+                    if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
+                    store.cleared[c.id][periodKey][bk] = 1;
+                    newlyMarked++;
+                  }
+                } else if (wasCleared) {
+                  if (store.cleared[c.id] && store.cleared[c.id][periodKey]) {
+                    delete store.cleared[c.id][periodKey][bk];
+                    unmarked++;
+                  }
+                }
+              });
+            }
           }
         }
       }
     } catch (_) {}
 
-    cloudSyncState = newlyMarked > 0 ? `${c.name} 반영 (+${newlyMarked})` : `${c.name} 최신화됨`;
+    const parts = [];
+    if (newlyMarked > 0) parts.push(`+${newlyMarked}`);
+    if (unmarked > 0) parts.push(`-${unmarked}`);
+    cloudSyncState = parts.length > 0 ? `${c.name} 반영 (${parts.join(' ')})` : `${c.name} 최신화됨`;
     saveStore();
     closeCharMenuPopover();
     render();
@@ -1955,6 +1973,7 @@ async function syncAllCharsClears(silent = false) {
 
   const wk = getWeekStartISO(0);
   let newlyMarked = 0;
+  let unmarked = 0;
   let checked = 0;
 
   try {
@@ -1971,28 +1990,45 @@ async function syncAllCharsClears(silent = false) {
         checked++;
         const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
         const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
-        (data.boss_contents || []).forEach(b => {
-          if (String(b.complete_flag).toLowerCase() === 'true') {
-            const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
-            if (!BOSSES.some(x => x.key === bk)) return;
-            if (presetSet && !presetSet.has(bk)) return;
-            if (!isCleared(c.id, wk, bk)) {
-              const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
-              if (!store.cleared[c.id]) store.cleared[c.id] = {};
-              if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
-              store.cleared[c.id][periodKey][bk] = 1;
-              newlyMarked++;
+        const bossList = data.boss_contents || [];
+        if (bossList.length > 0) {
+          const clearedInGame = new Set();
+          bossList.forEach(b => {
+            if (String(b.complete_flag).toLowerCase() === 'true') {
+              clearedInGame.add(`${normBoss(b.content_name)}:${normDiff(b.difficulty)}`);
             }
-          }
-        });
+          });
+          const bossKeys = presetSet ? Array.from(presetSet) : BOSSES.map(x => x.key);
+          bossKeys.forEach(bk => {
+            if (!BOSSES.some(x => x.key === bk)) return;
+            const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
+            const wasCleared = isCleared(c.id, wk, bk);
+            if (clearedInGame.has(bk)) {
+              if (!wasCleared) {
+                if (!store.cleared[c.id]) store.cleared[c.id] = {};
+                if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
+                store.cleared[c.id][periodKey][bk] = 1;
+                newlyMarked++;
+              }
+            } else if (wasCleared) {
+              if (store.cleared[c.id] && store.cleared[c.id][periodKey]) {
+                delete store.cleared[c.id][periodKey][bk];
+                unmarked++;
+              }
+            }
+          });
+        }
       } catch (_) {}
       if (i < targets.length - 1) await new Promise(r => setTimeout(r, 220));
     }
-    if (newlyMarked > 0) saveStore();
-    cloudSyncState = newlyMarked > 0 ? `인게임 반영 (+${newlyMarked})` : '인게임 최신';
+    if (newlyMarked > 0 || unmarked > 0) saveStore();
+    const parts = [];
+    if (newlyMarked > 0) parts.push(`+${newlyMarked}`);
+    if (unmarked > 0) parts.push(`-${unmarked}`);
+    cloudSyncState = parts.length > 0 ? `인게임 반영 (${parts.join(' ')})` : '인게임 최신';
     render();
     if (!silent) {
-      alert(`인게임 클리어 동기화 완료!\n확인 캐릭터: ${checked}명\n새로 반영된 보스: ${newlyMarked}건`);
+      alert(`인게임 클리어 동기화 완료!\n확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건`);
     }
   } finally {
     ingameSyncRunning = false;
