@@ -1012,7 +1012,7 @@ async function cloudPushSilent() {
   try {
     const res = await fetch(`${url}/rest/v1/ledger_data?on_conflict=id`, {
       method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      headers: sbHeaders(key, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
       body: JSON.stringify({ id: room, data: store, updated_at: new Date().toISOString() }),
     });
     if (!res.ok) throw new Error(String(res.status));
@@ -1033,7 +1033,7 @@ async function cloudPullSilent() {
   if (!ok) return false;
   try {
     const res = await fetch(`${url}/rest/v1/ledger_data?id=eq.${encodeURIComponent(room)}&select=data`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: sbHeaders(key),
     });
     if (!res.ok) return false;
     const rows = await res.json();
@@ -1992,6 +1992,11 @@ document.getElementById('nexonSyncBtn').onclick = async () => {
   }
 };
 
+function sbHeaders(key, extra = {}) {
+  const h = { apikey: key, ...extra };
+  if (key && key.startsWith('eyJ')) h.Authorization = `Bearer ${key}`;
+  return h;
+}
 function saveSbCfg() {
   const url = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
   const key = document.getElementById('sbKeyInput').value.trim();
@@ -2009,7 +2014,7 @@ document.getElementById('cloudPushBtn').onclick = async () => {
   try {
     const res = await fetch(`${url}/rest/v1/ledger_data?on_conflict=id`, {
       method: 'POST',
-      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      headers: sbHeaders(key, { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' }),
       body: JSON.stringify({ id: room, data: store, updated_at: new Date().toISOString() }),
     });
     if (!res.ok) throw new Error(`저장 실패 (${res.status})`);
@@ -2023,7 +2028,7 @@ document.getElementById('cloudPullBtn').onclick = async () => {
   if (!url || !key || !room) { fb.className = 'notice err'; fb.textContent = 'URL, Anon Key, 동기화 코드를 모두 입력해 주세요.'; return; }
   try {
     const res = await fetch(`${url}/rest/v1/ledger_data?id=eq.${encodeURIComponent(room)}&select=data`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
+      headers: sbHeaders(key),
     });
     if (!res.ok) throw new Error(`불러오기 실패 (${res.status})`);
     const rows = await res.json();
@@ -2289,7 +2294,7 @@ document.getElementById('sundayPushBtn').onclick = async () => {
       await existing.unsubscribe();
       await fetch(`${sbUrl}/rest/v1/push_subscriptions?endpoint=eq.${encodeURIComponent(ep)}`, {
         method: 'DELETE',
-        headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}` },
+        headers: sbHeaders(sbKey),
       }).catch(() => {});
       await refreshPushBtnState();
       alert('썬데이 메이플 알림을 껐어요.');
@@ -2308,9 +2313,9 @@ document.getElementById('sundayPushBtn').onclick = async () => {
       applicationServerKey: urlBase64ToUint8Array(cfg.vapidPublicKey),
     });
     const j = sub.toJSON();
-    const res = await fetch(`${sbUrl}/rest/v1/push_subscriptions?on_conflict=endpoint`, {
+    const res = await fetch(`${sbUrl}/rest/v1/push_subscriptions`, {
       method: 'POST',
-      headers: { apikey: sbKey, Authorization: `Bearer ${sbKey}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      headers: sbHeaders(sbKey, { 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
       body: JSON.stringify({
         endpoint: j.endpoint,
         p256dh: j.keys && j.keys.p256dh,
@@ -2318,7 +2323,7 @@ document.getElementById('sundayPushBtn').onclick = async () => {
         updated_at: new Date().toISOString(),
       }),
     });
-    if (!res.ok) throw new Error(`구독 저장 실패 (${res.status})`);
+    if (!res.ok && res.status !== 409) throw new Error(`구독 저장 실패 (${res.status})`);
     await refreshPushBtnState();
     alert('완료! 앞으로 매주 금요일 오전 10시에 썬데이 메이플이 뜨면 이 기기로 알림을 보내 드릴게요.');
   } catch (err) {
