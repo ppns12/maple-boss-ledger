@@ -1460,7 +1460,8 @@ const DEFAULT_STORE = {
 let store = loadStore();
 let weekOffset = 0;
 let currentTier = 'all';
-let selectedCharId = localStorage.getItem('mbl_selected_char') || '__all__';
+let selectedCharId = '__all__';
+localStorage.setItem('mbl_selected_char', '__all__');
 let editingCharId = null;
 let pendingAvatar = '';
 let manageCharsMode = false;
@@ -2641,8 +2642,8 @@ document.getElementById('charForm').onsubmit = async (e) => {
   } else {
     const id = 'c' + Date.now().toString(36);
     store.chars.push({ id, name, memo, avatar: pendingAvatar || '' });
-    selectedCharId = id;
-    localStorage.setItem('mbl_selected_char', id);
+    selectedCharId = '__all__';
+    localStorage.setItem('mbl_selected_char', '__all__');
   }
   saveStore();
   document.getElementById('charSheet').classList.remove('open');
