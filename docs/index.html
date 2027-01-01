@@ -46,7 +46,7 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 .wrap {
-  max-width: 720px;
+  max-width: 1200px;
   margin: 0 auto;
   padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
   display: flex;
@@ -173,7 +173,63 @@ body {
   font-family: inherit; font-size: 13px; font-weight: 600; padding: 0 13px; height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
 .pill.active { background: var(--key); color: var(--on-key); }
-.summary-list { display: flex; flex-direction: column; gap: 6px; }
+.summary-list {
+  display: grid; grid-template-columns: 1fr; gap: 10px;
+}
+@media (min-width: 640px) {
+  .summary-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .summary-list { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.char-dash-card {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px; border-radius: 16px; background: var(--fill);
+  border: 1.5px solid transparent; min-width: 0;
+}
+.char-dash-head {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+}
+.char-dash-head-info { min-width: 0; flex: 1; }
+.char-dash-kpi {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  background: var(--card); border-radius: 12px; padding: 9px 11px;
+}
+.kpi-label { font-size: 11px; color: var(--quiet); font-weight: 500; }
+.kpi-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+.kpi-val.green { color: var(--green); }
+.kpi-val.accent { color: #7C3AED; }
+.char-dash-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+}
+.char-dash-bar-title { font-size: 12px; font-weight: 700; color: var(--quiet); }
+.char-dash-actions { display: flex; gap: 4px; }
+.chip-action-btn {
+  appearance: none; border: 1px solid var(--faint); background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 11px; font-weight: 700; height: 26px; padding: 0 8px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.chip-action-btn.primary { border-color: var(--green); color: var(--green); }
+.chip-action-btn.all-done { background: var(--green); border-color: var(--green); color: #052e16; }
+.boss-chip-list {
+  display: flex; flex-wrap: wrap; gap: 5px;
+}
+.boss-chip {
+  appearance: none; border: none; background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 11px; font-weight: 600;
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 7px; border-radius: 8px; cursor: pointer; line-height: 1.2;
+}
+.boss-chip img {
+  width: 16px; height: 16px; border-radius: 4px; object-fit: cover; flex-shrink: 0;
+}
+.boss-chip.cleared {
+  background: var(--green); color: #052e16; font-weight: 700;
+}
+.boss-chip .chip-party { opacity: .7; font-size: 10px; }
+.boss-chip-empty {
+  font-size: 11px; color: var(--quiet); padding: 4px 2px;
+}
 .boss-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .summary-row {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px;
@@ -807,29 +863,122 @@ function render() {
     document.getElementById('toggleEditCharsBtn').textContent = manageCharsMode ? '완료' : '정리·삭제';
     el.innerHTML = '';
     if (store.chars.length === 0) {
-      el.innerHTML = '<div class="notice" style="text-align:center;padding:18px 4px;">등록된 캐릭터가 없어요. 위 [+ 추가] 버튼이나 [설정·동기화]에서 불러와 주세요.</div>';
+      el.innerHTML = '<div class="notice" style="text-align:center;padding:18px 4px;grid-column:1/-1;">등록된 캐릭터가 없어요. 위 [+ 추가] 버튼이나 [설정·동기화]에서 불러와 주세요.</div>';
     }
     store.chars.forEach(c => {
       const st = calcChar(c.id, wk);
       gc += st.crystalSum; gm += st.monthlySum; gl += st.lootSum; gn += st.countedCount;
-      const r = document.createElement('div');
-      r.className = `summary-row${manageCharsMode ? ' editing' : ''}`;
+
+      // Build roster chips for this character: currently cleared bosses (in this week or month)
+      // OR if none cleared this week yet, show preset/last-used bosses if available.
+      if (!store.presets) store.presets = {};
+      const clearedNow = BOSSES.filter(b => isCleared(c.id, wk, b.key));
+      if (clearedNow.length > 0 && (!store.presets[c.id] || store.presets[c.id].length === 0)) {
+        store.presets[c.id] = clearedNow.map(b => b.key);
+      }
+      const rosterKeys = (store.presets[c.id] && store.presets[c.id].length > 0)
+        ? store.presets[c.id]
+        : clearedNow.map(b => b.key);
+      const rosterBosses = rosterKeys
+        .map(k => BOSSES.find(b => b.key === k))
+        .filter(Boolean)
+        .sort((a, b) => a.monthly ? -1 : (b.monthly ? 1 : b.price - a.price));
+
+      const estWeekly = rosterBosses.filter(b => !b.monthly).slice(0, 12)
+        .reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
+      const estMonthly = rosterBosses.filter(b => b.monthly)
+        .reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
+      const estTotal = estWeekly + estMonthly;
+      const allCleared = rosterBosses.length > 0 && rosterBosses.every(b => isCleared(c.id, wk, b.key));
+
+      const card = document.createElement('div');
+      card.className = 'char-dash-card';
       const av = c.avatar
         ? `<span class="char-avatar-wrap"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" loading="lazy"></span>`
         : `<span class="char-avatar-ph">${c.name.slice(0, 1)}</span>`;
-      const rightPart = manageCharsMode
+      const rightBtn = manageCharsMode
         ? `<button type="button" class="row-del-btn" data-del="${c.id}">삭제</button>`
-        : `<div class="summary-amount">${fmtMeso(st.total)}</div>`;
-      r.innerHTML = `${av}<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.monthlySum > 0 ? ' + 월간 ' + fmtMeso(st.monthlySum) : ''}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div>${rightPart}`;
-      if (manageCharsMode) {
-        r.querySelector('.row-del-btn').onclick = (e) => {
-          e.stopPropagation();
-          removeCharacterById(c.id);
-        };
+        : `<button type="button" class="del-btn" data-open="${c.id}" aria-label="캐릭터 상세" style="font-size:18px;width:30px;height:30px;">⋮</button>`;
+
+      card.innerHTML = `
+        <div class="char-dash-head">
+          ${av}
+          <div class="char-dash-head-info">
+            <div class="summary-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+            <div class="summary-sub">${st.clearedCount}/12 클리어${c.memo ? ' · ' + c.memo : ''}</div>
+          </div>
+          ${rightBtn}
+        </div>
+        <div class="char-dash-kpi">
+          <div>
+            <div class="kpi-label">예상 수익</div>
+            <div class="kpi-val green">${fmtMeso(estTotal)}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="kpi-label">현재 달성</div>
+            <div class="kpi-val accent">${fmtMeso(st.total)}</div>
+          </div>
+        </div>
+        <div class="char-dash-bar">
+          <span class="char-dash-bar-title">보스</span>
+          <div class="char-dash-actions">
+            <button type="button" class="chip-action-btn" data-cfg="${c.id}">설정</button>
+            <button type="button" class="chip-action-btn ${allCleared ? 'all-done' : 'primary'}" data-all="${c.id}">${allCleared ? '전체해제' : '전체완료'}</button>
+          </div>
+        </div>
+        <div class="boss-chip-list"></div>
+      `;
+
+      const chipWrap = card.querySelector('.boss-chip-list');
+      if (rosterBosses.length === 0) {
+        chipWrap.innerHTML = '<div class="boss-chip-empty">[설정] 눌러 잡는 보스를 골라 주세요</div>';
       } else {
-        r.onclick = () => { selectedCharId = c.id; localStorage.setItem('mbl_selected_char', c.id); render(); };
+        rosterBosses.forEach(b => {
+          const done = isCleared(c.id, wk, b.key);
+          const p = Math.min(getParty(c.id, b.key), b.maxParty);
+          const img = BOSS_IMAGES[b.styleKey || b.name] || '';
+          const chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = `boss-chip${done ? ' cleared' : ''}`;
+          chip.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : ''}<span>${b.name}</span>${p > 1 ? `<span class="chip-party">(${p})</span>` : ''}`;
+          chip.onclick = (e) => {
+            e.stopPropagation();
+            setCleared(c.id, wk, b.key, !done);
+            render();
+          };
+          chipWrap.appendChild(chip);
+        });
       }
-      el.appendChild(r);
+
+      if (manageCharsMode) {
+        card.querySelector('[data-del]').onclick = (e) => { e.stopPropagation(); removeCharacterById(c.id); };
+      } else {
+        card.querySelector('[data-open]').onclick = (e) => {
+          e.stopPropagation();
+          selectedCharId = c.id;
+          localStorage.setItem('mbl_selected_char', c.id);
+          render();
+        };
+      }
+      card.querySelector('[data-cfg]').onclick = (e) => {
+        e.stopPropagation();
+        selectedCharId = c.id;
+        localStorage.setItem('mbl_selected_char', c.id);
+        render();
+      };
+      card.querySelector('[data-all]').onclick = (e) => {
+        e.stopPropagation();
+        if (rosterBosses.length === 0) {
+          selectedCharId = c.id;
+          localStorage.setItem('mbl_selected_char', c.id);
+          render();
+          return;
+        }
+        const target = !allCleared;
+        rosterBosses.forEach(b => setCleared(c.id, wk, b.key, target));
+        render();
+      };
+      el.appendChild(card);
     });
     document.getElementById('charSubtitle').textContent = `${store.chars.length}캐릭 전체 합산`;
     document.getElementById('heroCaption').textContent = `전체 ${store.chars.length}캐릭 실수령 총합 (주간+월간+분배)`;
