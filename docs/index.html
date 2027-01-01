@@ -1960,7 +1960,7 @@ document.getElementById('openSyncBtn').onclick = () => {
   document.getElementById('syncSheet').classList.add('open');
 };
 
-const normBoss = (n) => ({ '가디언 엔젤 슬라임': '가엔슬', '선택받은 세렌': '세렌', '감시자 칼로스': '칼로스', '최초의 대적자': '대적자', '찬란한 흉성': '흉성', '진 힐라': '진힐라', '블러디 퀸': '블러디퀸' }[(n || '').trim()] || (n || '').trim());
+const normBoss = (n) => ({ '검은 마법사': '검은마법사', '가디언 엔젤 슬라임': '가엔슬', '선택받은 세렌': '세렌', '감시자 칼로스': '칼로스', '최초의 대적자': '대적자', '찬란한 흉성': '흉성', '진 힐라': '진힐라', '블러디 퀸': '블러디퀸' }[(n || '').trim()] || (n || '').trim());
 const normDiff = (d) => ({ easy: '이지', normal: '노말', hard: '하드', chaos: '카오스', extreme: '익스트림', '노멀': '노말' }[(d || '').trim().toLowerCase()] || d);
 
 document.getElementById('nexonSyncBtn').onclick = async () => {
