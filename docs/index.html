@@ -974,11 +974,13 @@ function getLoots(cid, wk) {
 }
 
 function calcChar(cid, wk) {
-  const weeklyCleared = BOSSES.filter(b => !b.monthly && isCleared(cid, wk, b.key)).map(b => {
+  const hasPreset = store.presets && Array.isArray(store.presets[cid]) && store.presets[cid].length > 0;
+  const presetSet = hasPreset ? new Set(store.presets[cid]) : null;
+  const weeklyCleared = BOSSES.filter(b => !b.monthly && isCleared(cid, wk, b.key) && (!presetSet || presetSet.has(b.key))).map(b => {
     const p = Math.min(getParty(cid, b.key), b.maxParty);
     return { ...b, party: p, share: Math.floor(b.price / p) };
   }).sort((a, b) => b.share - a.share);
-  const monthlyCleared = BOSSES.filter(b => b.monthly && isCleared(cid, wk, b.key)).map(b => {
+  const monthlyCleared = BOSSES.filter(b => b.monthly && isCleared(cid, wk, b.key) && (!presetSet || presetSet.has(b.key))).map(b => {
     const p = Math.min(getParty(cid, b.key), b.maxParty);
     return { ...b, party: p, share: Math.floor(b.price / p) };
   });
@@ -1153,7 +1155,13 @@ function render() {
           return;
         }
         const target = !allCleared;
-        rosterBosses.forEach(b => setCleared(c.id, wk, b.key, target));
+        if (!target && store.cleared && store.cleared[c.id]) {
+          delete store.cleared[c.id][wk];
+          delete store.cleared[c.id][getMonthKey(wk)];
+          saveStore();
+        } else {
+          rosterBosses.forEach(b => setCleared(c.id, wk, b.key, target));
+        }
         render();
       };
       el.appendChild(card);
@@ -1288,6 +1296,16 @@ function saveBossPresetModal() {
   if (!store.party) store.party = {};
   if (!store.party[cid]) store.party[cid] = {};
   store.presets[cid] = keys;
+  const keepSet = new Set(keys);
+  if (store.cleared && store.cleared[cid]) {
+    Object.keys(store.cleared[cid]).forEach(periodKey => {
+      const bucket = store.cleared[cid][periodKey];
+      if (!bucket) return;
+      Object.keys(bucket).forEach(bkey => {
+        if (!keepSet.has(bkey)) delete bucket[bkey];
+      });
+    });
+  }
   Object.entries(presetDraftParty).forEach(([bkey, p]) => {
     store.party[cid][bkey] = p;
   });
