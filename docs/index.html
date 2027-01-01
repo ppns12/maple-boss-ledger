@@ -201,8 +201,16 @@ body {
 .summary-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
 .summary-amount { font-size: 15px; font-weight: 700; }
 .boss-row {
-  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px;
-  min-height: 54px; padding: 8px 6px; border-radius: 12px; cursor: pointer;
+  display: grid; grid-template-columns: 24px 36px minmax(0, 1fr) auto; align-items: center; gap: 9px;
+  min-height: 56px; padding: 8px 6px; border-radius: 12px; cursor: pointer;
+}
+.boss-avatar {
+  width: 36px; height: 36px; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; color: #FFFFFF; flex-shrink: 0; letter-spacing: -0.04em;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .18);
+}
+.monthly-badge {
+  font-size: 10px; font-weight: 700; color: #FFFFFF; background: #7C3AED; padding: 2px 6px; border-radius: 999px; margin-left: 4px;
 }
 .boss-row.cleared { background: var(--fill); }
 .check-box {
@@ -336,6 +344,7 @@ body {
       <div class="tier-pills" id="tierPills">
         <button type="button" class="pill active" data-tier="all">전체</button>
         <button type="button" class="pill" data-tier="cleared">완료만</button>
+        <button type="button" class="pill" data-tier="monthly">월간</button>
         <button type="button" class="pill" data-tier="high">상위</button>
         <button type="button" class="pill" data-tier="mid">중위</button>
         <button type="button" class="pill" data-tier="low">하위</button>
@@ -462,7 +471,37 @@ body {
 </div>
 
 <script>
+const BOSS_STYLES = {
+  '검은마법사': { label: '검마', bg: 'linear-gradient(135deg,#18181B,#991B1B)' },
+  '발드릭스': { label: '발드', bg: 'linear-gradient(135deg,#1E1B4B,#CA8A04)' },
+  '림보': { label: '림보', bg: 'linear-gradient(135deg,#2E1065,#6D28D9)' },
+  '유피테르': { label: '유피', bg: 'linear-gradient(135deg,#047857,#6D28D9)' },
+  '카링': { label: '카링', bg: 'linear-gradient(135deg,#065F46,#D97706)' },
+  '최초의 대적자': { label: '대적', bg: 'linear-gradient(135deg,#334155,#0EA5E9)' },
+  '감시자 칼로스': { label: '칼로', bg: 'linear-gradient(135deg,#0F172A,#DC2626)' },
+  '벨로나': { label: '벨로', bg: 'linear-gradient(135deg,#701A75,#DB2777)' },
+  '찬란한 흉성': { label: '흉성', bg: 'linear-gradient(135deg,#7F1D1D,#F59E0B)' },
+  '선택받은 세렌': { label: '세렌', bg: 'linear-gradient(135deg,#B45309,#FACC15)' },
+  '진 힐라': { label: '진힐', bg: 'linear-gradient(135deg,#4C0519,#BE123C)' },
+  '듄켈': { label: '듄켈', bg: 'linear-gradient(135deg,#1E293B,#475569)' },
+  '윌': { label: '윌', bg: 'linear-gradient(135deg,#172554,#2563EB)' },
+  '가디언 엔젤 슬라임': { label: '가엔', bg: 'linear-gradient(135deg,#047857,#10B981)' },
+  '더스크': { label: '더스', bg: 'linear-gradient(135deg,#312E81,#111827)' },
+  '루시드': { label: '루시', bg: 'linear-gradient(135deg,#9D174D,#C084FC)' },
+  '스우': { label: '스우', bg: 'linear-gradient(135deg,#0C4A6E,#38BDF8)' },
+  '데미안': { label: '데미', bg: 'linear-gradient(135deg,#450A0A,#B91C1C)' },
+  '파풀라투스': { label: '파풀', bg: 'linear-gradient(135deg,#1D4ED8,#F59E0B)' },
+  '벨룸': { label: '벨룸', bg: 'linear-gradient(135deg,#78350F,#D97706)' },
+  '매그너스': { label: '매그', bg: 'linear-gradient(135deg,#3F3F46,#7F1D1D)' },
+  '피에르': { label: '피에', bg: 'linear-gradient(135deg,#B91C1C,#2563EB)' },
+  '반반': { label: '반반', bg: 'linear-gradient(135deg,#374151,#0F766E)' },
+  '블러디퀸': { label: '블퀸', bg: 'linear-gradient(135deg,#831843,#E11D48)' },
+  '자쿰': { label: '자쿰', bg: 'linear-gradient(135deg,#451A03,#B45309)' },
+};
+
 const BOSSES = [
+  { key: '검은마법사:익스트림', name: '검은 마법사', styleKey: '검은마법사', diff: '익스트림', tier: 'monthly', monthly: true, price: 5680000000, maxParty: 6 },
+  { key: '검은마법사:하드', name: '검은 마법사', styleKey: '검은마법사', diff: '하드', tier: 'monthly', monthly: true, price: 465000000, maxParty: 6 },
   { key: '발드릭스:익스트림', name: '발드릭스', diff: '익스트림', tier: 'high', price: 9600000000, maxParty: 3 },
   { key: '림보:익스트림', name: '림보', diff: '익스트림', tier: 'high', price: 7500000000, maxParty: 3 },
   { key: '유피테르:하드', name: '유피테르', diff: '하드', tier: 'high', price: 5387000000, maxParty: 3 },
@@ -648,14 +687,22 @@ function setParty(cid, bkey, n) {
   store.party[cid][bkey] = n;
   saveStore();
 }
+function isMonthlyBoss(bkey) {
+  return bkey.startsWith('검은마법사:');
+}
+function getMonthKey(wk) {
+  return (wk || getWeekStartISO(0)).slice(0, 7);
+}
 function isCleared(cid, wk, bkey) {
-  return !!(store.cleared[cid] && store.cleared[cid][wk] && store.cleared[cid][wk][bkey]);
+  const periodKey = isMonthlyBoss(bkey) ? getMonthKey(wk) : wk;
+  return !!(store.cleared[cid] && store.cleared[cid][periodKey] && store.cleared[cid][periodKey][bkey]);
 }
 function setCleared(cid, wk, bkey, on) {
+  const periodKey = isMonthlyBoss(bkey) ? getMonthKey(wk) : wk;
   if (!store.cleared[cid]) store.cleared[cid] = {};
-  if (!store.cleared[cid][wk]) store.cleared[cid][wk] = {};
-  if (on) store.cleared[cid][wk][bkey] = 1;
-  else delete store.cleared[cid][wk][bkey];
+  if (!store.cleared[cid][periodKey]) store.cleared[cid][periodKey] = {};
+  if (on) store.cleared[cid][periodKey][bkey] = 1;
+  else delete store.cleared[cid][periodKey][bkey];
   saveStore();
 }
 function getLoots(cid, wk) {
@@ -663,15 +710,30 @@ function getLoots(cid, wk) {
 }
 
 function calcChar(cid, wk) {
-  const cleared = BOSSES.filter(b => isCleared(cid, wk, b.key)).map(b => {
+  const weeklyCleared = BOSSES.filter(b => !b.monthly && isCleared(cid, wk, b.key)).map(b => {
     const p = Math.min(getParty(cid, b.key), b.maxParty);
     return { ...b, party: p, share: Math.floor(b.price / p) };
   }).sort((a, b) => b.share - a.share);
-  const countedSet = new Set(cleared.slice(0, 12).map(x => x.key));
-  const crystalSum = cleared.slice(0, 12).reduce((s, x) => s + x.share, 0);
+  const monthlyCleared = BOSSES.filter(b => b.monthly && isCleared(cid, wk, b.key)).map(b => {
+    const p = Math.min(getParty(cid, b.key), b.maxParty);
+    return { ...b, party: p, share: Math.floor(b.price / p) };
+  });
+  const countedSet = new Set(weeklyCleared.slice(0, 12).map(x => x.key));
+  monthlyCleared.forEach(x => countedSet.add(x.key));
+  const crystalSum = weeklyCleared.slice(0, 12).reduce((s, x) => s + x.share, 0);
+  const monthlySum = monthlyCleared.reduce((s, x) => s + x.share, 0);
   const loots = getLoots(cid, wk);
   const lootSum = loots.reduce((s, x) => s + (x.share || 0), 0);
-  return { clearedCount: cleared.length, countedCount: Math.min(12, cleared.length), countedSet, crystalSum, lootSum, total: crystalSum + lootSum, loots };
+  return {
+    clearedCount: weeklyCleared.length,
+    countedCount: Math.min(12, weeklyCleared.length) + monthlyCleared.length,
+    countedSet,
+    crystalSum,
+    monthlySum,
+    lootSum,
+    total: crystalSum + monthlySum + lootSum,
+    loots,
+  };
 }
 
 function render() {
@@ -714,7 +776,7 @@ function render() {
   document.getElementById('viewChar').classList.toggle('hidden', isAll);
 
   if (isAll) {
-    let gc = 0, gl = 0, gn = 0;
+    let gc = 0, gm = 0, gl = 0, gn = 0;
     const topImg = document.querySelector('.title-group img');
     if (topImg) topImg.src = 'icon.svg';
     const el = document.getElementById('summaryList');
@@ -725,7 +787,7 @@ function render() {
     }
     store.chars.forEach(c => {
       const st = calcChar(c.id, wk);
-      gc += st.crystalSum; gl += st.lootSum; gn += st.countedCount;
+      gc += st.crystalSum; gm += st.monthlySum; gl += st.lootSum; gn += st.countedCount;
       const r = document.createElement('div');
       r.className = `summary-row${manageCharsMode ? ' editing' : ''}`;
       const av = c.avatar
@@ -734,7 +796,7 @@ function render() {
       const rightPart = manageCharsMode
         ? `<button type="button" class="row-del-btn" data-del="${c.id}">삭제</button>`
         : `<div class="summary-amount">${fmtMeso(st.total)}</div>`;
-      r.innerHTML = `${av}<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div>${rightPart}`;
+      r.innerHTML = `${av}<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.monthlySum > 0 ? ' + 월간 ' + fmtMeso(st.monthlySum) : ''}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div>${rightPart}`;
       if (manageCharsMode) {
         r.querySelector('.row-del-btn').onclick = (e) => {
           e.stopPropagation();
@@ -746,9 +808,9 @@ function render() {
       el.appendChild(r);
     });
     document.getElementById('charSubtitle').textContent = `${store.chars.length}캐릭 전체 합산`;
-    document.getElementById('heroCaption').textContent = `전체 ${store.chars.length}캐릭 주간 실수령 총합`;
-    document.getElementById('totalAmount').innerHTML = `${fmtMeso(gc + gl)}<span class="unit">메소</span>`;
-    document.getElementById('crystalSumLabel').textContent = `결정석 ${fmtMeso(gc)}`;
+    document.getElementById('heroCaption').textContent = `전체 ${store.chars.length}캐릭 실수령 총합 (주간+월간+분배)`;
+    document.getElementById('totalAmount').innerHTML = `${fmtMeso(gc + gm + gl)}<span class="unit">메소</span>`;
+    document.getElementById('crystalSumLabel').textContent = `주간 ${fmtMeso(gc)}${gm > 0 ? ' · 월간 ' + fmtMeso(gm) : ''}`;
     document.getElementById('lootSumLabel').textContent = `분배금 ${fmtMeso(gl)}`;
     document.getElementById('capLabel').textContent = '계정 주간 결정석 (90개 한도)';
     document.getElementById('capText').textContent = `${gn} / 90개`;
@@ -763,9 +825,9 @@ function render() {
   const topImg = document.querySelector('.title-group img');
   if (topImg) topImg.src = cur.avatar || 'icon.svg';
   document.getElementById('bossCardTitle').textContent = `${cur.name} 보스 체크`;
-  document.getElementById('heroCaption').textContent = `${cur.name} 실수령 합계 (상위 12개 + 분배금)`;
+  document.getElementById('heroCaption').textContent = `${cur.name} 실수령 합계 (주간 상위 12개 + 월간 + 분배금)`;
   document.getElementById('totalAmount').innerHTML = `${fmtMeso(st.total)}<span class="unit">메소</span>`;
-  document.getElementById('crystalSumLabel').textContent = `결정석 ${fmtMeso(st.crystalSum)}`;
+  document.getElementById('crystalSumLabel').textContent = `주간 ${fmtMeso(st.crystalSum)}${st.monthlySum > 0 ? ' · 월간 ' + fmtMeso(st.monthlySum) : ''}`;
   document.getElementById('lootSumLabel').textContent = `분배금 ${fmtMeso(st.lootSum)}`;
   document.getElementById('capLabel').textContent = '주간 결정석 판매';
   document.getElementById('capText').textContent = `${st.clearedCount} / 12마리${st.clearedCount > 12 ? ' (초과 제외)' : ''}`;
@@ -778,10 +840,11 @@ function render() {
     const done = isCleared(cur.id, wk, b.key);
     const p = Math.min(getParty(cur.id, b.key), b.maxParty);
     const share = Math.floor(b.price / p);
-    const excluded = done && !st.countedSet.has(b.key);
+    const excluded = done && !b.monthly && !st.countedSet.has(b.key);
+    const bst = BOSS_STYLES[b.styleKey || b.name] || { label: b.name.slice(0, 2), bg: 'linear-gradient(135deg,#374151,#111827)' };
     const row = document.createElement('div');
     row.className = `boss-row${done ? ' cleared' : ''}${excluded ? ' excluded' : ''}`;
-    row.innerHTML = `<span class="check-box">✓</span><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span></div><div class="boss-sub">${excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price)}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
+    row.innerHTML = `<span class="check-box">✓</span><span class="boss-avatar" style="background:${bst.bg}">${bst.label}</span><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div><div class="boss-sub">${b.monthly ? '월간 보스 · 12마리 제외 · 1인 ' + fmtMeso(b.price) : (excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price))}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
     row.onclick = (e) => {
       if (e.target.closest('.party-btn')) { e.stopPropagation(); openPartySheet(cur.id, b); return; }
       setCleared(cur.id, wk, b.key, !done);
