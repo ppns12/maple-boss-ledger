@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#1B1D22">
 <title>피피의 보스수익 관리</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon.png" type="image/png">
 <style>
 :root {
   --ground: #F3F5F9;
@@ -554,7 +554,7 @@ body {
 <div class="wrap">
   <header class="topbar">
     <div class="title-group" id="homeLogoBtn" role="button" tabindex="0" aria-label="홈으로 돌아가기" title="홈으로 돌아가기">
-      <img src="icon.svg" alt="피피의 보스수익 관리">
+      <img src="icon.png" alt="피피의 보스수익 관리">
       <div>
         <h1>피피의 보스수익 관리</h1>
         <div class="subtitle" id="charSubtitle">캐릭터 닉네임별 &amp; 전체 합산</div>
@@ -1079,7 +1079,7 @@ function render() {
   if (isAll) {
     let gc = 0, gm = 0, gl = 0, gn = 0;
     const topImg = document.querySelector('.title-group img');
-    if (topImg) topImg.src = 'icon.svg';
+    if (topImg) topImg.src = 'icon.png';
     const el = document.getElementById('summaryList');
     document.getElementById('toggleEditCharsBtn').textContent = manageCharsMode ? '완료' : '정리·삭제';
     el.innerHTML = '';
@@ -1219,7 +1219,7 @@ function render() {
   const st = calcChar(cur.id, wk);
   document.getElementById('charSubtitle').textContent = cur.memo || cur.name;
   const topImg = document.querySelector('.title-group img');
-  if (topImg) topImg.src = cur.avatar || 'icon.svg';
+  if (topImg) topImg.src = cur.avatar || 'icon.png';
   document.getElementById('bossCardTitle').textContent = `${cur.name} 보스 체크`;
   document.getElementById('heroCaption').textContent = `${cur.name} 실수령 합계 (주간 상위 12개 + 월간 + 분배금)`;
   document.getElementById('totalAmount').innerHTML = `${fmtMeso(st.total)}<span class="unit">메소</span>`;
