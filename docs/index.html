@@ -1221,10 +1221,10 @@ let presetSortDesc = true;
 let presetDraftSel = {};   // speciesName -> selected boss.key
 let presetDraftParty = {}; // boss.key -> partySize (1..maxParty)
 
-const DIFF_ORDER = { '이지': 1, '노멀': 2, '하드': 3, '카오스': 4, '익스트림': 5 };
+const DIFF_ORDER = { '이지': 1, '노말': 2, '노멀': 2, '하드': 3, '카오스': 4, '익스트림': 5 };
 function diffClass(diff) {
   if (diff === '이지') return 'd-easy';
-  if (diff === '노멀') return 'd-normal';
+  if (diff === '노말' || diff === '노멀') return 'd-normal';
   if (diff === '하드') return 'd-hard';
   if (diff === '카오스') return 'd-chaos';
   if (diff === '익스트림') return 'd-extreme';
