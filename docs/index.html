@@ -97,8 +97,67 @@ body {
   white-space: nowrap;
 }
 .apk-btn:active { transform: scale(.97); }
-@media (max-width: 520px) {
+.sunday-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  appearance: none;
+  border: none;
+  background: #FFC928;
+  color: #1F1B0E;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 0 15px;
+  height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.22);
+}
+.sunday-btn:hover { background: #FBBF24; }
+.sunday-btn:active { transform: scale(.97); }
+.sunday-meta { font-size: 12.5px; color: var(--quiet); margin-bottom: 10px; }
+.sunday-list { margin: 0 0 12px; padding-left: 18px; font-size: 13.5px; line-height: 1.6; color: var(--text); }
+.sunday-notes { margin: 0 0 14px; padding: 10px 12px; border-radius: 10px; background: #FFFBEB; border: 1px solid #FDE68A; font-size: 12.5px; line-height: 1.5; color: #78350F; }
+.sunday-notes ul { margin: 4px 0 0; padding-left: 16px; }
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgb(0 0 0 / .45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 80;
+}
+.modal-backdrop.open { display: flex; }
+.modal-card {
+  width: 100%;
+  background: var(--card);
+  border-radius: 20px;
+  padding: 18px 18px 16px;
+  box-shadow: 0 24px 60px rgb(15 23 42 / .25);
+  max-height: 88vh;
+  overflow-y: auto;
+}
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.modal-title { font-size: 16px; font-weight: 800; color: var(--text); }
+.modal-head .icon-btn { background: var(--fill); color: var(--quiet); width: 32px; height: 32px; flex-shrink: 0; }
+.modal-card .sync-btn { background: var(--fill); }
+@media (max-width: 720px) {
   .topbar { flex-wrap: wrap; gap: 8px; }
+  .sunday-btn { order: 3; width: 100%; height: 36px; font-size: 12.5px; }
+  .top-actions { margin-left: auto; }
+}
+@media (max-width: 520px) {
   .top-actions { width: 100%; justify-content: flex-end; }
   .apk-btn, .sync-btn { height: 34px; font-size: 12px; padding: 0 11px; }
 }
@@ -560,6 +619,7 @@ body {
         <div class="subtitle" id="charSubtitle">캐릭터 닉네임별 &amp; 전체 합산</div>
       </div>
     </div>
+    <button type="button" class="sunday-btn" id="sundayBtn">☀️ 썬데이 메이플</button>
     <div class="top-actions">
       <a class="apk-btn" id="apkDownloadBtn" href="https://github.com/ppns12/maple-boss-ledger/releases/download/latest/maple-boss-ledger.apk" download>APK 다운로드</a>
       <button type="button" class="sync-btn" id="openSyncBtn">설정·동기화</button>
@@ -772,6 +832,25 @@ body {
       <button type="button" class="secondary-btn" id="cloudPushBtn">클라우드 저장</button>
     </div>
     <div class="notice" id="cloudFeedback"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="sundayModal" role="dialog" aria-modal="true" aria-labelledby="sundayModalTitle">
+  <div class="modal-card" style="max-width:440px;">
+    <div class="modal-head">
+      <div class="modal-title" id="sundayModalTitle">☀️ 썬데이 메이플</div>
+      <button type="button" class="icon-btn" id="closeSundayModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="sunday-meta" id="sundayModalMeta">불러오는 중...</div>
+    <ul class="sunday-list" id="sundayModalBenefits"></ul>
+    <div class="sunday-notes hidden" id="sundayModalNotesWrap">
+      <strong>유의사항</strong>
+      <ul id="sundayModalNotes"></ul>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <a id="sundayOfficialLink" class="apk-btn" style="background:#FFFBEB;color:#92400E;border-color:#FCD34D;" target="_blank" rel="noopener noreferrer">공식 공지 보기</a>
+      <button type="button" class="sync-btn" id="sundayDoneBtn">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -2072,7 +2151,46 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') cloudPullSilent();
 });
 
+let sundayData = null;
+function applySundayData(d) {
+  if (!d) return;
+  sundayData = d;
+  const btn = document.getElementById('sundayBtn');
+  if (btn) btn.textContent = d.shortLabel ? `☀️ 썬데이 메이플 · ${d.shortLabel}` : `☀️ ${d.title || '썬데이 메이플'}`;
+  const titleEl = document.getElementById('sundayModalTitle');
+  if (titleEl) titleEl.textContent = `☀️ ${d.title || '썬데이 메이플'}`;
+  const metaEl = document.getElementById('sundayModalMeta');
+  if (metaEl) metaEl.textContent = [d.dateLabel, d.period].filter(Boolean).join(' · ');
+  const bEl = document.getElementById('sundayModalBenefits');
+  if (bEl) bEl.innerHTML = (d.benefits || []).map(x => `<li>${x}</li>`).join('');
+  const nw = document.getElementById('sundayModalNotesWrap');
+  const nEl = document.getElementById('sundayModalNotes');
+  if (nw && nEl) {
+    if (d.notes && d.notes.length) {
+      nw.classList.remove('hidden');
+      nEl.innerHTML = d.notes.map(x => `<li>${x}</li>`).join('');
+    } else {
+      nw.classList.add('hidden');
+    }
+  }
+  const linkEl = document.getElementById('sundayOfficialLink');
+  if (linkEl && d.url) linkEl.href = d.url;
+}
+function loadSundayInfo() {
+  fetch(`sunday.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d) applySundayData(d); })
+    .catch(() => {});
+}
+document.getElementById('sundayBtn').onclick = () => document.getElementById('sundayModal').classList.add('open');
+document.getElementById('closeSundayModal').onclick = () => document.getElementById('sundayModal').classList.remove('open');
+document.getElementById('sundayDoneBtn').onclick = () => document.getElementById('sundayModal').classList.remove('open');
+document.getElementById('sundayModal').addEventListener('click', (e) => {
+  if (e.target.id === 'sundayModal') e.currentTarget.classList.remove('open');
+});
+
 render();
+loadSundayInfo();
 Promise.resolve(cloudPullSilent()).finally(() => syncAllCharsClears(true));
 </script>
 </body>
