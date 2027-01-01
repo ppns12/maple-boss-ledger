@@ -652,6 +652,56 @@ body {
 .char-dash-card.dragging { opacity: .48; cursor: grabbing; }
 .char-dash-card.drag-over { outline: 2px dashed #2563EB; outline-offset: -2px; background: #F0F7FF; }
 .sync-divider { border: 0; border-top: 1px solid var(--border); margin: 14px 0 12px; }
+.app-footer {
+  max-width: 1200px;
+  margin: 18px auto 32px;
+  padding: 0 16px;
+  display: flex;
+  justify-content: center;
+}
+.changelog-btn {
+  appearance: none;
+  border: 1px solid #E2E8F0;
+  background: #FFFFFF;
+  color: #475569;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  transition: background .15s ease, border-color .15s ease, color .15s ease;
+}
+.changelog-btn:hover { background: #F8FAFC; border-color: #CBD5E1; color: #0F172A; }
+.changelog-list { display: flex; flex-direction: column; gap: 12px; margin: 4px 0 14px; }
+.changelog-entry {
+  border: 1px solid #E5E9F0;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #F8FAFC;
+}
+.changelog-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 5px;
+}
+.changelog-date { font-size: 11.5px; font-weight: 700; color: #64748B; }
+.changelog-tag {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #1D4ED8;
+  background: #DBEAFE;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.changelog-entry-title { font-size: 13.5px; font-weight: 800; color: #0F172A; margin-bottom: 5px; }
+.changelog-items { margin: 0; padding-left: 17px; font-size: 12.5px; line-height: 1.55; color: #334155; }
 .party-opt {
   appearance: none; border: none; background: transparent; color: var(--text);
   font-family: inherit; font-size: 13px; font-weight: 600;
@@ -975,6 +1025,25 @@ body {
     <span class="side-link-arrow" aria-hidden="true">↗</span>
   </a>
 </aside>
+
+<footer class="app-footer">
+  <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
+</footer>
+
+<div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
+  <div class="modal-card" style="max-width:520px;max-height:85vh;overflow-y:auto;">
+    <div class="modal-head">
+      <div class="modal-title" id="changelogModalTitle">📝 업데이트 내역</div>
+      <button type="button" class="icon-btn" id="closeChangelogModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="sunday-meta" id="changelogModalMeta">불러오는 중...</div>
+    <div class="changelog-list" id="changelogList"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+      <a href="https://github.com/ppns12/maple-boss-ledger/commits/main/" target="_blank" rel="noopener noreferrer" class="secondary-btn" style="text-decoration:none;display:inline-flex;align-items:center;">GitHub 커밋 기록 ↗</a>
+      <button type="button" class="preset-save-btn" id="changelogDoneBtn" style="padding:0 18px;height:38px;">닫기</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="sundayModal" role="dialog" aria-modal="true" aria-labelledby="sundayModalTitle">
   <div class="modal-card" style="max-width:560px;max-height:90vh;overflow-y:auto;">
@@ -2491,8 +2560,50 @@ document.getElementById('sundayModal').addEventListener('click', (e) => {
   if (e.target.id === 'sundayModal') e.currentTarget.classList.remove('open');
 });
 
+let changelogData = null;
+function applyChangelogData(d) {
+  changelogData = d;
+  const verEl = document.getElementById('changelogVersionText');
+  const metaEl = document.getElementById('changelogModalMeta');
+  const listEl = document.getElementById('changelogList');
+  if (verEl && d.version) verEl.textContent = `v${d.version} · 업데이트 내역`;
+  if (metaEl) metaEl.textContent = d.updated_at ? `최근 업데이트: ${d.updated_at}` : '';
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  (d.entries || []).forEach(entry => {
+    const card = document.createElement('div');
+    card.className = 'changelog-entry';
+    const itemsHtml = (entry.items || []).map(it => `<li>${it}</li>`).join('');
+    card.innerHTML = `
+      <div class="changelog-entry-head">
+        <span class="changelog-date">${entry.date || ''}</span>
+        ${entry.tag ? `<span class="changelog-tag">${entry.tag}</span>` : ''}
+      </div>
+      <div class="changelog-entry-title">${entry.title || ''}</div>
+      <ul class="changelog-items">${itemsHtml}</ul>
+    `;
+    listEl.appendChild(card);
+  });
+}
+function loadChangelogInfo() {
+  fetch(`changelog.json?t=${Date.now()}`, { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : null)
+    .then(d => { if (d) applyChangelogData(d); })
+    .catch(() => {});
+}
+document.getElementById('changelogBtn').onclick = () => {
+  document.getElementById('changelogModal').classList.add('open');
+  if (!changelogData) loadChangelogInfo();
+};
+document.getElementById('closeChangelogModal').onclick = () => document.getElementById('changelogModal').classList.remove('open');
+document.getElementById('changelogDoneBtn').onclick = () => document.getElementById('changelogModal').classList.remove('open');
+document.getElementById('changelogModal').addEventListener('click', (e) => {
+  if (e.target.id === 'changelogModal') e.currentTarget.classList.remove('open');
+});
+
 render();
 loadSundayInfo();
+loadChangelogInfo();
 if (new URLSearchParams(window.location.search).get('sunday') === '1') {
   document.getElementById('sundayBtn').click();
 }
