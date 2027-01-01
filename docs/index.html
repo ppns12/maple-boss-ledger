@@ -1654,6 +1654,7 @@ document.getElementById('lookupCharBtn').onclick = async () => {
 document.getElementById('editCharBtn').onclick = () => openCharSheet(store.chars.find(c => c.id === selectedCharId));
 function goHome() {
   closePartyPopover();
+  closeCharMenuPopover();
   document.getElementById('bossPresetModal').classList.remove('open');
   document.getElementById('charSheet').classList.remove('open');
   document.getElementById('syncSheet').classList.remove('open');
@@ -1662,8 +1663,7 @@ function goHome() {
   selectedCharId = '__all__';
   localStorage.setItem('mbl_selected_char', '__all__');
   activeTab = 'boss';
-  render();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.location.reload();
 }
 const homeLogoBtn = document.getElementById('homeLogoBtn');
 homeLogoBtn.onclick = goHome;
