@@ -124,19 +124,25 @@ body {
 .sunday-notes ul { margin: 4px 0 0; padding-left: 16px; }
 .sunday-img-wrap { margin: 10px 0 12px; max-height: 62vh; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border, #E5E9F0); background: #F8FAFC; }
 .sunday-img-wrap img { display: block; width: 100%; height: auto; }
-.sunday-side-card {
+.side-rail {
   display: none;
   position: fixed;
   right: 20px;
   top: 86px;
   width: 214px;
+  flex-direction: column;
+  gap: 10px;
+  z-index: 20;
+}
+.sunday-side-card {
+  display: block;
+  width: 100%;
   background: #FFFFFF;
   border: 1px solid #E5E9F0;
   border-radius: 16px;
   padding: 12px;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
   cursor: pointer;
-  z-index: 20;
   text-align: left;
   font-family: inherit;
   transition: transform .15s ease, box-shadow .15s ease;
@@ -148,8 +154,44 @@ body {
 .sunday-side-thumb img { display: block; width: 100%; height: auto; }
 .sunday-side-tags { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .sunday-side-tag { font-size: 11px; font-weight: 700; color: #334155; background: #F1F5F9; border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
+.side-link-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 12px;
+  background: #FFFFFF;
+  border: 1px solid #E5E9F0;
+  border-radius: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+  text-decoration: none;
+  color: #0F172A;
+  transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+}
+.side-link-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+  border-color: #CBD5E1;
+}
+.side-link-icon {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  background: #F1F5F9;
+}
+.side-link-icon.scouter { background: #EEF2FF; }
+.side-link-icon.road { background: #ECFDF5; }
+.side-link-body { min-width: 0; flex: 1; }
+.side-link-title { font-size: 13px; font-weight: 800; color: #0F172A; line-height: 1.2; }
+.side-link-sub { font-size: 11px; color: #64748B; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.side-link-arrow { flex: 0 0 auto; font-size: 13px; font-weight: 700; color: #94A3B8; }
 @media (min-width: 1440px) {
-  .sunday-side-card { display: block; }
+  .side-rail { display: flex; }
 }
 .modal-backdrop {
   position: fixed;
@@ -878,12 +920,30 @@ body {
   </div>
 </div>
 
-<button type="button" class="sunday-side-card" id="sundaySideCard" aria-label="썬데이 메이플 공식 공지 열기">
-  <div class="sunday-side-title" id="sundaySideTitle">☀️ 썬데이 메이플</div>
-  <div class="sunday-side-date" id="sundaySideDate">불러오는 중...</div>
-  <div class="sunday-side-thumb"><img id="sundaySideImg" alt="썬데이 메이플 썸네일"></div>
-  <div class="sunday-side-tags" id="sundaySideTags"></div>
-</button>
+<aside class="side-rail" aria-label="메이플 바로가기">
+  <button type="button" class="sunday-side-card" id="sundaySideCard" aria-label="썬데이 메이플 공식 공지 열기">
+    <div class="sunday-side-title" id="sundaySideTitle">☀️ 썬데이 메이플</div>
+    <div class="sunday-side-date" id="sundaySideDate">불러오는 중...</div>
+    <div class="sunday-side-thumb"><img id="sundaySideImg" alt="썬데이 메이플 썸네일"></div>
+    <div class="sunday-side-tags" id="sundaySideTags"></div>
+  </button>
+  <a class="side-link-card" href="https://maplescouter.com/" target="_blank" rel="noopener noreferrer" aria-label="환산 주스탯 새 탭으로 열기">
+    <span class="side-link-icon scouter" aria-hidden="true">📊</span>
+    <span class="side-link-body">
+      <div class="side-link-title">환산 주스탯</div>
+      <div class="side-link-sub">보스컷 · 스펙 효율</div>
+    </span>
+    <span class="side-link-arrow" aria-hidden="true">↗</span>
+  </a>
+  <a class="side-link-card" href="https://mapleroad.kr/" target="_blank" rel="noopener noreferrer" aria-label="메이플로드 새 탭으로 열기">
+    <span class="side-link-icon road" aria-hidden="true">🧭</span>
+    <span class="side-link-body">
+      <div class="side-link-title">메이플로드</div>
+      <div class="side-link-sub">경험치 · 사냥터 · 도구</div>
+    </span>
+    <span class="side-link-arrow" aria-hidden="true">↗</span>
+  </a>
+</aside>
 
 <div class="modal-backdrop" id="sundayModal" role="dialog" aria-modal="true" aria-labelledby="sundayModalTitle">
   <div class="modal-card" style="max-width:560px;max-height:90vh;overflow-y:auto;">
