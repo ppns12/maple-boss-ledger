@@ -175,6 +175,58 @@ html[data-theme="dark"] textarea {
   cursor: pointer;
 }
 .confirm-delete-btn:hover { background: #B91C1C; }
+.confirm-primary-btn {
+  appearance: none;
+  height: 40px;
+  border-radius: 10px;
+  border: none;
+  background: #16A34A;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.confirm-primary-btn:hover { background: #15803D; }
+.undo-toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(16px);
+  background: #0F172A;
+  color: #F8FAFC;
+  border: 1px solid #334155;
+  border-radius: 999px;
+  padding: 9px 10px 9px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
+  z-index: 120;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease, transform .18s ease;
+  max-width: calc(100vw - 24px);
+  font-size: 13px;
+  font-weight: 600;
+}
+.undo-toast.open { opacity: 1; pointer-events: auto; transform: translateX(-50%) translateY(0); }
+.undo-toast-btn {
+  appearance: none;
+  border: none;
+  background: #38BDF8;
+  color: #0B1120;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.undo-toast-btn:hover { background: #7DD3FC; }
+.undo-toast-btn.hidden { display: none; }
+.boss-chip { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -1191,6 +1243,22 @@ body {
   </div>
 </div>
 
+<div class="modal-backdrop" id="siteDialogModal" role="dialog" aria-modal="true" aria-labelledby="siteDialogTitle" style="z-index:110;">
+  <div class="modal-card confirm-modal-card">
+    <div class="confirm-title" id="siteDialogTitle">알림</div>
+    <div class="confirm-desc" id="siteDialogDesc" style="white-space:pre-line;"></div>
+    <div class="confirm-actions" id="siteDialogActions">
+      <button type="button" class="confirm-cancel-btn" id="siteDialogCancelBtn">취소</button>
+      <button type="button" class="confirm-primary-btn" id="siteDialogOkBtn">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="undo-toast" id="undoToast" role="status" aria-live="polite">
+  <span id="undoToastText">변경됨</span>
+  <button type="button" class="undo-toast-btn" id="undoToastBtn">↩ 되돌리기</button>
+</div>
+
 <div class="modal-backdrop" id="changelogModal" role="dialog" aria-modal="true" aria-labelledby="changelogModalTitle">
   <div class="modal-card" style="max-width:520px;max-height:85vh;overflow-y:auto;">
     <div class="modal-head">
@@ -1656,9 +1724,42 @@ function render() {
           chip.type = 'button';
           chip.className = `boss-chip${done ? ' cleared' : ''}`;
           chip.innerHTML = `${img ? `<img src="${img}" alt="" loading="lazy">` : ''}<span>${b.name}</span>${p > 1 ? `<span class="chip-party">(${p})</span>` : ''}`;
+          chip.title = '클릭: 클리어 체크 · 우클릭/길게 누르기: 인원수 변경';
+          let lpTimer = null;
+          let lpTriggered = false;
+          const startLp = (e) => {
+            if (b.maxParty <= 1) return;
+            lpTriggered = false;
+            lpTimer = setTimeout(() => {
+              lpTriggered = true;
+              const prevSnap = JSON.stringify(store);
+              openPartyPopover(chip, c.id, b, () => {
+                showUndoToast(`${b.name} 인원수 변경됨`, prevSnap);
+                render();
+              });
+            }, 460);
+          };
+          const cancelLp = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+          chip.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') startLp(e); });
+          chip.addEventListener('pointerup', cancelLp);
+          chip.addEventListener('pointercancel', cancelLp);
+          chip.addEventListener('pointermove', cancelLp);
+          chip.addEventListener('contextmenu', (e) => {
+            if (b.maxParty <= 1) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const prevSnap = JSON.stringify(store);
+            openPartyPopover(chip, c.id, b, () => {
+              showUndoToast(`${b.name} 인원수 변경됨`, prevSnap);
+              render();
+            });
+          });
           chip.onclick = (e) => {
             e.stopPropagation();
+            if (lpTriggered) { lpTriggered = false; return; }
+            const prevSnap = JSON.stringify(store);
             setCleared(c.id, wk, b.key, !done);
+            showUndoToast(`${b.name} ${!done ? '클리어 체크' : '체크 해제'}`, prevSnap);
             render();
           };
           chipWrap.appendChild(chip);
@@ -1684,6 +1785,7 @@ function render() {
           return;
         }
         const target = !allCleared;
+        const prevSnap = JSON.stringify(store);
         if (!target && store.cleared && store.cleared[c.id]) {
           delete store.cleared[c.id][wk];
           delete store.cleared[c.id][getMonthKey(wk)];
@@ -1691,6 +1793,7 @@ function render() {
         } else {
           rosterBosses.forEach(b => setCleared(c.id, wk, b.key, target));
         }
+        showUndoToast(`${c.name} ${target ? '전체완료' : '전체해제'}`, prevSnap);
         render();
       };
       el.appendChild(card);
@@ -1817,7 +1920,10 @@ function saveBossPresetModal() {
   const keys = Object.values(presetDraftSel).filter(Boolean);
   const weeklyCount = keys.map(k => BOSSES.find(b => b.key === k)).filter(b => b && !b.monthly).length;
   if (weeklyCount > 12) {
-    alert(`주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${weeklyCount}마리가 선택되었습니다.\n(월간 검은 마법사는 12마리에서 제외됩니다.)`);
+    siteAlert({
+      title: '주간 보스 12마리 초과',
+      desc: `주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${weeklyCount}마리가 선택되었습니다.\n(월간 검은 마법사는 12마리에서 제외됩니다.)`,
+    });
     return;
   }
   const cid = presetModalCharId;
@@ -1930,7 +2036,10 @@ function renderPresetModal() {
             .filter(b => b && !b.monthly && b.name !== g.name).length;
           presetDraftSel[g.name] = v.key;
           if (!v.monthly && prevWeekly + 1 > 12) {
-            alert(`주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${prevWeekly + 1}마리가 선택되었습니다.\n12마리 이하로 줄여야 저장할 수 있어요. (월간 검은 마법사 제외)`);
+            siteAlert({
+              title: '주간 보스 12마리 초과',
+              desc: `주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${prevWeekly + 1}마리가 선택되었습니다.\n12마리 이하로 줄여야 저장할 수 있어요. (월간 검은 마법사 제외)`,
+            });
           }
         }
         renderPresetModal();
@@ -2153,8 +2262,62 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
   } catch (err) {
     btn.disabled = false;
     btn.textContent = '↻ 최신화';
-    alert(`최신화 오류: ${err.message || err}`);
+    siteAlert({ title: '최신화 오류', desc: `${err.message || err}` });
   }
+};
+
+let siteDialogResolve = null;
+function openSiteDialog({ title = '알림', desc = '', okLabel = '확인', cancelLabel = '취소', showCancel = false, danger = false }) {
+  return new Promise((resolve) => {
+    siteDialogResolve = resolve;
+    document.getElementById('siteDialogTitle').textContent = title;
+    document.getElementById('siteDialogDesc').textContent = desc;
+    const cancelBtn = document.getElementById('siteDialogCancelBtn');
+    const okBtn = document.getElementById('siteDialogOkBtn');
+    const actions = document.getElementById('siteDialogActions');
+    cancelBtn.textContent = cancelLabel;
+    cancelBtn.style.display = showCancel ? '' : 'none';
+    actions.style.gridTemplateColumns = showCancel ? '1fr 1fr' : '1fr';
+    okBtn.textContent = okLabel;
+    okBtn.className = danger ? 'confirm-delete-btn' : 'confirm-primary-btn';
+    document.getElementById('siteDialogModal').classList.add('open');
+  });
+}
+function closeSiteDialog(val = false) {
+  document.getElementById('siteDialogModal').classList.remove('open');
+  if (siteDialogResolve) { const r = siteDialogResolve; siteDialogResolve = null; r(val); }
+}
+function siteAlert(opts) { return openSiteDialog({ ...(typeof opts === 'string' ? { desc: opts } : opts), showCancel: false }); }
+function siteConfirm(opts) { return openSiteDialog({ ...opts, showCancel: true }); }
+document.getElementById('siteDialogCancelBtn').onclick = () => closeSiteDialog(false);
+document.getElementById('siteDialogOkBtn').onclick = () => closeSiteDialog(true);
+document.getElementById('siteDialogModal').addEventListener('click', (e) => {
+  if (e.target.id === 'siteDialogModal') closeSiteDialog(false);
+});
+
+let undoSnapshot = null;
+let undoTimer = null;
+function showUndoToast(label, snapshotJson = null) {
+  const el = document.getElementById('undoToast');
+  const txt = document.getElementById('undoToastText');
+  const btn = document.getElementById('undoToastBtn');
+  if (!el || !txt || !btn) return;
+  undoSnapshot = snapshotJson;
+  txt.textContent = label;
+  btn.classList.toggle('hidden', !snapshotJson);
+  el.classList.add('open');
+  if (undoTimer) clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { el.classList.remove('open'); undoSnapshot = null; }, 6000);
+}
+document.getElementById('undoToastBtn').onclick = () => {
+  if (!undoSnapshot) return;
+  try {
+    store = JSON.parse(undoSnapshot);
+    undoSnapshot = null;
+    saveStore();
+    render();
+    showUndoToast('되돌렸어요!', null);
+  } catch (_) {}
 };
 
 let pendingDeleteCharId = null;
@@ -2230,7 +2393,14 @@ document.getElementById('importBackupFile').onchange = async (e) => {
       ? parsed.store
       : (parsed && Array.isArray(parsed.chars) ? parsed : null);
     if (!nextStore) throw new Error('올바른 백업 JSON 파일이 아니에요.');
-    if (!confirm(`백업 파일의 캐릭터 ${nextStore.chars.length}명과 기록으로 현재 데이터를 덮어쓸까요?`)) return;
+    const ok = await siteConfirm({
+      title: '백업 파일로 복원할까요?',
+      desc: `백업 파일의 캐릭터 ${nextStore.chars.length}명과 기록으로 현재 데이터를 덮어쓸까요?`,
+      okLabel: '복원',
+      cancelLabel: '취소',
+    });
+    if (!ok) return;
+    const prevSnap = JSON.stringify(store);
     store = { ...JSON.parse(JSON.stringify(DEFAULT_STORE)), ...nextStore };
     if (!store.chars || store.chars.length === 0) store.chars = JSON.parse(JSON.stringify(DEFAULT_STORE.chars));
     if (selectedCharId !== '__all__' && !store.chars.some(x => x.id === selectedCharId)) {
@@ -2239,6 +2409,7 @@ document.getElementById('importBackupFile').onchange = async (e) => {
     }
     saveStore();
     render();
+    showUndoToast(`백업 복원 완료 (${store.chars.length}명)`, prevSnap);
     if (fb) { fb.className = 'notice ok'; fb.textContent = `복원 완료! (캐릭터 ${store.chars.length}명 반영됨)`; }
   } catch (err) {
     if (fb) { fb.className = 'notice err'; fb.textContent = `복원 실패: ${err.message}`; }
@@ -2250,7 +2421,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
@@ -2654,7 +2825,10 @@ async function syncAllCharsClears(silent = false) {
     cloudSyncState = parts.length > 0 ? `인게임 반영 (${parts.join(' ')})` : '인게임 최신';
     render();
     if (!silent) {
-      alert(`인게임 클리어 동기화 완료!\n확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건`);
+      siteAlert({
+        title: '인게임 클리어 동기화 완료',
+        desc: `확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건`,
+      });
     }
   } finally {
     ingameSyncRunning = false;
