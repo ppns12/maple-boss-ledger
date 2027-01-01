@@ -573,7 +573,8 @@ body {
   <section id="viewAll" class="card hidden">
     <div class="section-head">
       <h2 class="section-title">캐릭터별 주간 수익</h2>
-      <div style="display:flex;gap:6px;align-items:center;">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end;">
+        <button type="button" class="text-btn" id="syncAllIngameBtn">인게임 동기화</button>
         <button type="button" class="text-btn" id="addCharTopBtn">+ 캐릭 추가</button>
         <button type="button" class="text-btn" id="refreshAvatarsBtn">외형 갱신</button>
         <button type="button" class="text-btn" id="toggleEditCharsBtn">정리·삭제</button>
@@ -1895,6 +1896,77 @@ document.getElementById('nexonListBtn').onclick = async () => {
   }
 };
 
+let ingameSyncRunning = false;
+async function syncAllCharsClears(silent = false) {
+  if (ingameSyncRunning) return;
+  const key = (localStorage.getItem('mbl_nexon_key') || '').trim();
+  if (!key) {
+    if (!silent) {
+      document.getElementById('syncSheet').classList.add('open');
+      const fb = document.getElementById('nexonFeedback');
+      if (fb) { fb.className = 'notice err'; fb.textContent = '인게임 동기화를 하려면 먼저 넥슨 오픈 API 키를 넣어 주세요.'; }
+    }
+    return;
+  }
+  const targets = store.chars.filter(c => c.name && c.name !== '닉네임 설정');
+  if (targets.length === 0) return;
+
+  ingameSyncRunning = true;
+  const btn = document.getElementById('syncAllIngameBtn');
+  const badge = document.getElementById('syncBadge');
+  const prevBtn = btn ? btn.textContent : '인게임 동기화';
+  if (btn) { btn.disabled = true; btn.textContent = '동기화 중...'; }
+  if (badge) badge.textContent = '인게임 확인 중...';
+
+  const wk = getWeekStartISO(0);
+  let newlyMarked = 0;
+  let checked = 0;
+
+  try {
+    for (let i = 0; i < targets.length; i++) {
+      const c = targets[i];
+      try {
+        const idRes = await fetch(`https://open.api.nexon.com/maplestory/v1/id?character_name=${encodeURIComponent(c.name)}`, { headers: { 'x-nxopen-api-key': key } });
+        if (!idRes.ok) continue;
+        const { ocid } = await idRes.json();
+        if (!ocid) continue;
+        const stRes = await fetch(`https://open.api.nexon.com/maplestory/v1/scheduler/character-state?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+        if (!stRes.ok) continue;
+        const data = await stRes.json();
+        checked++;
+        const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
+        const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
+        (data.boss_contents || []).forEach(b => {
+          if (String(b.complete_flag).toLowerCase() === 'true') {
+            const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
+            if (!BOSSES.some(x => x.key === bk)) return;
+            if (presetSet && !presetSet.has(bk)) return;
+            if (!isCleared(c.id, wk, bk)) {
+              const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
+              if (!store.cleared[c.id]) store.cleared[c.id] = {};
+              if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
+              store.cleared[c.id][periodKey][bk] = 1;
+              newlyMarked++;
+            }
+          }
+        });
+      } catch (_) {}
+      if (i < targets.length - 1) await new Promise(r => setTimeout(r, 220));
+    }
+    if (newlyMarked > 0) saveStore();
+    cloudSyncState = newlyMarked > 0 ? `인게임 반영 (+${newlyMarked})` : '인게임 최신';
+    render();
+    if (!silent) {
+      alert(`인게임 클리어 동기화 완료!\n확인 캐릭터: ${checked}명\n새로 반영된 보스: ${newlyMarked}건`);
+    }
+  } finally {
+    ingameSyncRunning = false;
+    if (btn) { btn.disabled = false; btn.textContent = prevBtn; }
+  }
+}
+
+document.getElementById('syncAllIngameBtn').onclick = () => syncAllCharsClears(false);
+
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -1904,7 +1976,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 render();
-cloudPullSilent();
+Promise.resolve(cloudPullSilent()).finally(() => syncAllCharsClears(true));
 </script>
 </body>
 </html>
