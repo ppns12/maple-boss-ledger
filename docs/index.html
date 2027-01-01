@@ -438,6 +438,42 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
   font-family: inherit; font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 8px; border-radius: 8px;
 }
 .custom-link-item-del:hover { background: rgba(239, 68, 68, 0.12); }
+.pick-toolbar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+.pick-search {
+  flex: 1 1 160px; height: 34px; padding: 0 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 13px;
+}
+.pick-mini-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 700; height: 32px; padding: 0 10px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.pick-mini-btn:hover { filter: brightness(0.95); }
+.pick-worlds { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.pick-world-pill {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--quiet);
+  font-family: inherit; font-size: 11.5px; font-weight: 700; height: 28px; padding: 0 10px;
+  border-radius: 999px; cursor: pointer;
+}
+.pick-world-pill.active { background: #16A34A; border-color: #16A34A; color: #FFFFFF; }
+.pick-list {
+  display: flex; flex-direction: column; gap: 6px; max-height: 48vh; overflow-y: auto;
+  padding-right: 2px; margin-bottom: 12px;
+}
+.pick-row {
+  display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 11px;
+  border: 1px solid var(--border); background: var(--fill); cursor: pointer;
+}
+.pick-row.added { opacity: .55; cursor: default; }
+.pick-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: #16A34A; flex: 0 0 auto; cursor: pointer; }
+.pick-row-body { min-width: 0; flex: 1; }
+.pick-row-name { font-size: 13.5px; font-weight: 800; color: var(--text); }
+.pick-row-meta { font-size: 11.5px; color: var(--quiet); }
+.pick-badge-added {
+  font-size: 11px; font-weight: 700; color: var(--quiet); background: var(--card);
+  border: 1px solid var(--border); padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+}
 @media (min-width: 1440px) {
   .side-rail { display: flex; }
 }
@@ -1276,6 +1312,28 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
   <div class="side-custom-links" id="sideCustomLinks"></div>
   <button type="button" class="side-add-link-btn" id="openLinksModalBtn">+ 바로가기 편집</button>
 </aside>
+
+<div class="modal-backdrop" id="nexonPickModal" role="dialog" aria-modal="true" aria-labelledby="nexonPickTitle" style="z-index:105;">
+  <div class="modal-card" style="max-width:480px;max-height:88vh;display:flex;flex-direction:column;">
+    <div class="modal-head">
+      <div class="modal-title" id="nexonPickTitle">👥 불러올 캐릭터 선택</div>
+      <button type="button" class="icon-btn" id="closeNexonPickModal" aria-label="닫기">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--quiet);margin-bottom:8px;" id="nexonPickSummary">200레벨 이상 캐릭터 목록</div>
+    <div class="pick-toolbar">
+      <input type="text" class="pick-search" id="nexonPickSearch" placeholder="닉네임 · 직업 검색">
+      <button type="button" class="pick-mini-btn" id="nexonPick260Btn">260+ 선택</button>
+      <button type="button" class="pick-mini-btn" id="nexonPickAllBtn">전체 선택</button>
+      <button type="button" class="pick-mini-btn" id="nexonPickNoneBtn">해제</button>
+    </div>
+    <div class="pick-worlds" id="nexonPickWorlds"></div>
+    <div class="pick-list" id="nexonPickList"></div>
+    <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
+      <button type="button" class="confirm-cancel-btn" id="cancelNexonPickBtn">취소</button>
+      <button type="button" class="confirm-primary-btn" id="confirmNexonPickBtn">선택한 0명 불러오기</button>
+    </div>
+  </div>
+</div>
 
 <div class="modal-backdrop" id="linksModal" role="dialog" aria-modal="true" aria-labelledby="linksModalTitle">
   <div class="modal-card" style="max-width:460px;max-height:85vh;overflow-y:auto;">
@@ -2492,7 +2550,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
@@ -2776,6 +2834,139 @@ document.getElementById('cloudPullBtn').onclick = async () => {
   } catch (err) { fb.className = 'notice err'; fb.textContent = err.message; }
 };
 
+let nexonPickCandidates = [];
+let nexonPickSelected = new Set();
+let nexonPickWorld = 'ALL';
+let nexonPickQuery = '';
+function closeNexonPickModal() {
+  const m = document.getElementById('nexonPickModal');
+  if (m) m.classList.remove('open');
+}
+function getFilteredNexonCandidates() {
+  const q = nexonPickQuery.trim().toLowerCase();
+  return nexonPickCandidates.filter(ch => {
+    if (nexonPickWorld !== 'ALL' && (ch.world_name || '') !== nexonPickWorld) return false;
+    if (q) {
+      const hay = `${ch.character_name || ''} ${ch.character_class || ''} ${ch.world_name || ''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+function renderNexonPickModal() {
+  const existingNames = new Set(store.chars.map(c => c.name));
+  const worlds = Array.from(new Set(nexonPickCandidates.map(c => c.world_name).filter(Boolean)));
+  const wWrap = document.getElementById('nexonPickWorlds');
+  if (wWrap) {
+    wWrap.innerHTML = '';
+    const mk = (val, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pick-world-pill${nexonPickWorld === val ? ' active' : ''}`;
+      b.textContent = label;
+      b.onclick = () => { nexonPickWorld = val; renderNexonPickModal(); };
+      wWrap.appendChild(b);
+    };
+    mk('ALL', '전체 월드');
+    worlds.forEach(w => mk(w, w));
+  }
+  const filtered = getFilteredNexonCandidates();
+  const listEl = document.getElementById('nexonPickList');
+  if (listEl) {
+    listEl.innerHTML = '';
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center;font-size:12.5px;color:var(--quiet);padding:18px 4px;">조건에 맞는 캐릭터가 없어요.</div>';
+    } else {
+      filtered.forEach(ch => {
+        const nm = ch.character_name;
+        const already = existingNames.has(nm);
+        const checked = !already && nexonPickSelected.has(nm);
+        const row = document.createElement('label');
+        row.className = `pick-row${already ? ' added' : ''}`;
+        row.innerHTML = `
+          <input type="checkbox" ${checked ? 'checked' : ''} ${already ? 'disabled' : ''}>
+          <div class="pick-row-body">
+            <div class="pick-row-name">${nm}</div>
+            <div class="pick-row-meta">${ch.world_name || ''} · Lv.${ch.character_level || ''} ${ch.character_class || ''}</div>
+          </div>
+          ${already ? '<span class="pick-badge-added">추가됨</span>' : ''}
+        `;
+        if (!already) {
+          row.querySelector('input').onchange = (e) => {
+            if (e.target.checked) nexonPickSelected.add(nm);
+            else nexonPickSelected.delete(nm);
+            updateNexonPickConfirmBtn();
+          };
+        }
+        listEl.appendChild(row);
+      });
+    }
+  }
+  const sumEl = document.getElementById('nexonPickSummary');
+  if (sumEl) sumEl.textContent = `200레벨 이상 ${nexonPickCandidates.length}명 조회됨 · 원하는 캐릭터만 체크하세요.`;
+  updateNexonPickConfirmBtn();
+}
+function updateNexonPickConfirmBtn() {
+  const btn = document.getElementById('confirmNexonPickBtn');
+  if (!btn) return;
+  const n = nexonPickSelected.size;
+  btn.textContent = `선택한 ${n}명 불러오기`;
+  btn.disabled = n === 0;
+}
+document.getElementById('closeNexonPickModal').onclick = closeNexonPickModal;
+document.getElementById('cancelNexonPickBtn').onclick = closeNexonPickModal;
+document.getElementById('nexonPickModal').addEventListener('click', (e) => {
+  if (e.target.id === 'nexonPickModal') closeNexonPickModal();
+});
+document.getElementById('nexonPickSearch').oninput = (e) => {
+  nexonPickQuery = e.target.value || '';
+  renderNexonPickModal();
+};
+document.getElementById('nexonPickAllBtn').onclick = () => {
+  const existingNames = new Set(store.chars.map(c => c.name));
+  getFilteredNexonCandidates().forEach(ch => {
+    if (!existingNames.has(ch.character_name)) nexonPickSelected.add(ch.character_name);
+  });
+  renderNexonPickModal();
+};
+document.getElementById('nexonPickNoneBtn').onclick = () => {
+  nexonPickSelected.clear();
+  renderNexonPickModal();
+};
+document.getElementById('nexonPick260Btn').onclick = () => {
+  const existingNames = new Set(store.chars.map(c => c.name));
+  nexonPickSelected.clear();
+  getFilteredNexonCandidates().forEach(ch => {
+    if (!existingNames.has(ch.character_name) && (ch.character_level || 0) >= 260) {
+      nexonPickSelected.add(ch.character_name);
+    }
+  });
+  renderNexonPickModal();
+};
+document.getElementById('confirmNexonPickBtn').onclick = () => {
+  const fb = document.getElementById('nexonFeedback');
+  const existingNames = new Set(store.chars.map(c => c.name));
+  let added = 0;
+  nexonPickCandidates.forEach(ch => {
+    const nm = ch.character_name;
+    if (!nm || !nexonPickSelected.has(nm) || existingNames.has(nm)) return;
+    const memo = `${ch.world_name || ''} · Lv.${ch.character_level || ''} ${ch.character_class || ''}`;
+    store.chars.push({ id: 'c' + (ch.ocid ? ch.ocid.slice(0, 10) : Date.now().toString(36) + added), name: nm, memo, avatar: '' });
+    existingNames.add(nm);
+    added++;
+  });
+  closeNexonPickModal();
+  if (added === 0) return;
+  selectedCharId = '__all__';
+  localStorage.setItem('mbl_selected_char', '__all__');
+  saveStore();
+  render();
+  if (fb) { fb.className = 'notice ok'; fb.textContent = `선택한 ${added}명을 추가했어요! 외형 이미지를 이어서 불러오는 중...`; }
+  refreshMissingAvatars(false).then(() => {
+    if (fb) fb.textContent = `완료! 선택한 ${added}명 추가 + 외형 불러오기까지 마쳤어요.`;
+  });
+};
+
 document.getElementById('nexonListBtn').onclick = async () => {
   const fb = document.getElementById('nexonFeedback');
   const key = document.getElementById('nexonKeyInput').value.trim();
@@ -2787,30 +2978,30 @@ document.getElementById('nexonListBtn').onclick = async () => {
     if (!res.ok) throw new Error(`목록 조회 실패 (${res.status})`);
     const data = await res.json();
     const accounts = data.account_list || [];
-    let added = 0;
-    const existingNames = new Set(store.chars.map(c => c.name));
+    const seen = new Set();
     const candidates = [];
     accounts.forEach(acc => {
       (acc.character_list || []).forEach(ch => {
         const nm = ch.character_name;
-        if (!nm || existingNames.has(nm)) return;
+        if (!nm || seen.has(nm)) return;
         if ((ch.character_level || 0) < 200) return;
+        seen.add(nm);
         candidates.push(ch);
       });
     });
     candidates.sort((a, b) => (b.character_level || 0) - (a.character_level || 0));
-    candidates.forEach(ch => {
-      const memo = `${ch.world_name || ''} · Lv.${ch.character_level || ''} ${ch.character_class || ''}`;
-      store.chars.push({ id: 'c' + (ch.ocid ? ch.ocid.slice(0, 10) : Date.now().toString(36) + added), name: ch.character_name, memo, avatar: '' });
-      existingNames.add(ch.character_name);
-      added++;
-    });
-    if (added > 0) saveStore();
-    fb.className = 'notice ok'; fb.textContent = `200레벨 이상 ${added}명을 추가했어요! 외형 이미지를 이어서 불러오는 중...`;
-    render();
-    refreshMissingAvatars(false).then(() => {
-      fb.textContent = `완료! ${added}명 추가 + 외형 불러오기까지 마쳤어요. 필요 없는 캐릭터는 [정리·삭제]로 지우세요.`;
-    });
+    if (candidates.length === 0) {
+      fb.className = 'notice'; fb.textContent = '200레벨 이상 캐릭터가 없어요.';
+      return;
+    }
+    nexonPickCandidates = candidates;
+    nexonPickSelected = new Set();
+    nexonPickWorld = 'ALL';
+    nexonPickQuery = '';
+    document.getElementById('nexonPickSearch').value = '';
+    fb.className = 'notice ok'; fb.textContent = `${candidates.length}명 조회 완료! 팝업에서 원하는 캐릭터만 선택해 주세요.`;
+    renderNexonPickModal();
+    document.getElementById('nexonPickModal').classList.add('open');
   } catch (err) {
     fb.className = 'notice err'; fb.textContent = err.message;
   }
