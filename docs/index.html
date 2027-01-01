@@ -7,6 +7,13 @@
 <title>피피의 보스수익 관리</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon.png" type="image/png">
+<script>
+try {
+  if (localStorage.getItem('mbl_theme') === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+} catch (_) {}
+</script>
 <style>
 :root {
   --ground: #F3F5F9;
@@ -27,6 +34,88 @@
   --accent: #6D28D9;
   --red: #DC2626;
 }
+html[data-theme="dark"] {
+  --ground: #0B1120;
+  --card: #131C2E;
+  --fill: #1E293B;
+  --chip: #1E293B;
+  --chip-text: #CBD5E1;
+  --chip-done-bg: rgba(34, 197, 94, 0.16);
+  --chip-done-text: #86EFAC;
+  --chip-done-border: rgba(74, 222, 128, 0.45);
+  --border: #263244;
+  --text: #F1F5F9;
+  --quiet: #94A3B8;
+  --faint: #64748B;
+  --key: #16A34A;
+  --on-key: #FFFFFF;
+  --green: #4ADE80;
+  --accent: #A78BFA;
+  --red: #F87171;
+  color-scheme: dark;
+}
+html[data-theme="dark"] .sunday-side-card,
+html[data-theme="dark"] .side-link-card,
+html[data-theme="dark"] .changelog-btn,
+html[data-theme="dark"] .changelog-entry,
+html[data-theme="dark"] .char-menu-move-btn,
+html[data-theme="dark"] .char-menu-btn.refresh,
+html[data-theme="dark"] .modal-card,
+html[data-theme="dark"] .sheet,
+html[data-theme="dark"] .preset-card,
+html[data-theme="dark"] .preset-modal {
+  background: var(--card);
+  border-color: var(--border);
+  color: var(--text);
+}
+html[data-theme="dark"] .sunday-side-title,
+html[data-theme="dark"] .side-link-title,
+html[data-theme="dark"] .changelog-entry-title,
+html[data-theme="dark"] .changelog-btn:hover { color: #F8FAFC; }
+html[data-theme="dark"] .sunday-side-date,
+html[data-theme="dark"] .side-link-sub,
+html[data-theme="dark"] .changelog-date,
+html[data-theme="dark"] .changelog-items { color: #94A3B8; }
+html[data-theme="dark"] .sunday-side-tag { background: #1E293B; color: #CBD5E1; }
+html[data-theme="dark"] .sunday-side-thumb,
+html[data-theme="dark"] .sunday-img-wrap { background: #0F172A; border-color: var(--border); }
+html[data-theme="dark"] .side-link-icon.scouter { background: rgba(99, 102, 241, 0.18); }
+html[data-theme="dark"] .side-link-icon.road { background: rgba(16, 185, 129, 0.18); }
+html[data-theme="dark"] .side-link-card:hover { border-color: #3B4D6B; }
+html[data-theme="dark"] .changelog-tag { background: rgba(59, 130, 246, 0.2); color: #93C5FD; }
+html[data-theme="dark"] .changelog-btn { color: #CBD5E1; }
+html[data-theme="dark"] .changelog-btn:hover { background: #1E293B; border-color: #3B4D6B; }
+html[data-theme="dark"] .sunday-notes { background: rgba(245, 158, 11, 0.12); border-color: rgba(251, 191, 36, 0.35); color: #FDE68A; }
+html[data-theme="dark"] .char-dash-card.drag-over { background: rgba(59, 130, 246, 0.12); outline-color: #60A5FA; }
+html[data-theme="dark"] .char-menu-move-btn:hover:not(:disabled),
+html[data-theme="dark"] .char-menu-btn.refresh:hover { background: #263244; }
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background: #0F172A;
+  color: var(--text);
+  border-color: var(--border);
+}
+.theme-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  height: 36px;
+  min-width: 36px;
+  padding: 0 9px;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  transition: background .15s ease, border-color .15s ease, transform .1s ease;
+}
+.theme-btn:hover { background: var(--fill); }
+.theme-btn:active { transform: scale(.96); }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -772,6 +861,7 @@ body {
     </div>
     <button type="button" class="sunday-btn" id="sundayBtn">☀️ 썬데이 메이플</button>
     <div class="top-actions">
+      <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="다크 모드 전환" title="다크 모드 전환">🌙</button>
       <a class="apk-btn" id="apkDownloadBtn" href="https://github.com/ppns12/maple-boss-ledger/releases/download/latest/maple-boss-ledger.apk" download><span class="lbl-full">APK 다운로드</span><span class="lbl-short">APK</span></a>
       <button type="button" class="sync-btn" id="openSyncBtn"><span class="lbl-full">설정·동기화</span><span class="lbl-short">⚙ 설정</span></button>
     </div>
@@ -2600,6 +2690,26 @@ document.getElementById('changelogDoneBtn').onclick = () => document.getElementB
 document.getElementById('changelogModal').addEventListener('click', (e) => {
   if (e.target.id === 'changelogModal') e.currentTarget.classList.remove('open');
 });
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  if (isDark) document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) {
+    btn.textContent = isDark ? '☀️' : '🌙';
+    btn.setAttribute('aria-label', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
+    btn.setAttribute('title', isDark ? '라이트 모드로 전환' : '다크 모드로 전환');
+  }
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0B1120' : '#F3F5F9');
+}
+applyTheme(localStorage.getItem('mbl_theme') === 'dark' ? 'dark' : 'light');
+document.getElementById('themeToggleBtn').onclick = () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('mbl_theme', next);
+  applyTheme(next);
+};
 
 render();
 loadSundayInfo();
