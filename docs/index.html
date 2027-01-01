@@ -124,6 +124,33 @@ body {
 .sunday-notes ul { margin: 4px 0 0; padding-left: 16px; }
 .sunday-img-wrap { margin: 10px 0 12px; max-height: 62vh; overflow-y: auto; border-radius: 12px; border: 1px solid var(--border, #E5E9F0); background: #F8FAFC; }
 .sunday-img-wrap img { display: block; width: 100%; height: auto; }
+.sunday-side-card {
+  display: none;
+  position: fixed;
+  right: 20px;
+  top: 86px;
+  width: 214px;
+  background: #FFFFFF;
+  border: 1px solid #E5E9F0;
+  border-radius: 16px;
+  padding: 12px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+  cursor: pointer;
+  z-index: 20;
+  text-align: left;
+  font-family: inherit;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.sunday-side-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1); }
+.sunday-side-title { font-size: 13px; font-weight: 800; color: #0F172A; display: flex; align-items: center; gap: 4px; }
+.sunday-side-date { font-size: 11px; color: #64748B; margin-top: 2px; margin-bottom: 8px; }
+.sunday-side-thumb { width: 100%; aspect-ratio: 1 / 0.92; overflow: hidden; border-radius: 10px; border: 1px solid #E5E9F0; background: #F8FAFC; }
+.sunday-side-thumb img { display: block; width: 100%; height: auto; }
+.sunday-side-tags { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; }
+.sunday-side-tag { font-size: 11px; font-weight: 700; color: #334155; background: #F1F5F9; border-radius: 8px; padding: 5px 8px; line-height: 1.3; }
+@media (min-width: 1440px) {
+  .sunday-side-card { display: block; }
+}
 .modal-backdrop {
   position: fixed;
   inset: 0;
@@ -850,6 +877,13 @@ body {
     <div class="notice" id="cloudFeedback"></div>
   </div>
 </div>
+
+<button type="button" class="sunday-side-card" id="sundaySideCard" aria-label="썬데이 메이플 공식 공지 열기">
+  <div class="sunday-side-title" id="sundaySideTitle">☀️ 썬데이 메이플</div>
+  <div class="sunday-side-date" id="sundaySideDate">불러오는 중...</div>
+  <div class="sunday-side-thumb"><img id="sundaySideImg" alt="썬데이 메이플 썸네일"></div>
+  <div class="sunday-side-tags" id="sundaySideTags"></div>
+</button>
 
 <div class="modal-backdrop" id="sundayModal" role="dialog" aria-modal="true" aria-labelledby="sundayModalTitle">
   <div class="modal-card" style="max-width:560px;max-height:90vh;overflow-y:auto;">
@@ -2208,6 +2242,15 @@ function applySundayData(d) {
     toggleBtn.classList.add('hidden');
   }
   if (imgWrap) imgWrap.classList.add('hidden');
+  const sideDate = document.getElementById('sundaySideDate');
+  if (sideDate) sideDate.textContent = [d.dateLabel, d.shortLabel].filter(Boolean).join(' · ');
+  const sideImg = document.getElementById('sundaySideImg');
+  if (sideImg && d.image) sideImg.src = `${d.image}?t=${Date.now()}`;
+  const sideTags = document.getElementById('sundaySideTags');
+  if (sideTags) {
+    const items = (d.benefits || []).slice(0, 2);
+    sideTags.innerHTML = items.map(x => `<div class="sunday-side-tag">${x}</div>`).join('');
+  }
   const linkEl = document.getElementById('sundayOfficialLink');
   if (linkEl && d.url) linkEl.href = d.url;
 }
@@ -2226,6 +2269,7 @@ document.getElementById('sundayBtn').onclick = () => {
     toggleBtn.textContent = '공식 공지 이미지 숨기기';
   }
 };
+document.getElementById('sundaySideCard').onclick = () => document.getElementById('sundayBtn').click();
 document.getElementById('sundayToggleImgBtn').onclick = () => {
   const imgWrap = document.getElementById('sundayModalImgWrap');
   const toggleBtn = document.getElementById('sundayToggleImgBtn');
