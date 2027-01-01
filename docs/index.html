@@ -323,7 +323,7 @@ body {
   display: none; flex-direction: column; gap: 2px;
 }
 .preset-modal-box {
-  width: 100%; max-width: 680px; max-height: 86vh;
+  width: 100%; max-width: 960px; max-height: 88vh;
   background: var(--card); border-radius: 22px;
   display: flex; flex-direction: column; overflow: hidden;
   box-shadow: 0 24px 60px rgb(15 23 42 / .25);
@@ -332,28 +332,109 @@ body {
   align-items: center; justify-content: center; padding: 14px; z-index: 70;
 }
 .preset-head {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 16px 18px 12px; border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  padding: 16px 20px 14px; border-bottom: 1px solid var(--border);
 }
-.preset-summary {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 18px; background: var(--fill); font-size: 13px;
+.preset-head-right {
+  display: flex; align-items: center; gap: 12px; margin-left: auto;
 }
-.preset-filters {
-  display: flex; gap: 5px; overflow-x: auto; padding: 10px 18px 6px;
+.preset-sort-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 13px; font-weight: 700; height: 34px; padding: 0 12px;
+  border-radius: 10px; cursor: pointer; white-space: nowrap;
 }
+.preset-est-wrap { text-align: right; }
+.preset-est-val { font-size: 19px; font-weight: 800; color: var(--green); letter-spacing: -0.02em; }
+.preset-est-lbl { font-size: 11px; color: var(--quiet); margin-top: 1px; }
 .preset-body {
-  flex: 1; overflow-y: auto; padding: 8px 18px 16px;
+  flex: 1; overflow-y: auto; padding: 14px 18px 18px; background: var(--ground);
 }
 .preset-grid {
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
 }
-@media (max-width: 420px) {
+@media (max-width: 680px) {
   .preset-grid { grid-template-columns: 1fr; }
 }
-.preset-foot {
+.species-card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  padding: 13px 14px; display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 1px 2px rgb(15 23 42 / .03);
+}
+.species-card.active {
+  border-color: #CBD5E1;
+}
+.species-head {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.species-title {
+  display: flex; align-items: center; gap: 9px; min-width: 0;
+}
+.species-title img {
+  width: 34px; height: 34px; border-radius: 9px; object-fit: cover; flex-shrink: 0;
+}
+.species-name {
+  font-size: 15px; font-weight: 800; color: var(--text);
+}
+.species-share {
+  font-size: 13px; font-weight: 800; color: var(--green); white-space: nowrap;
+}
+.species-row {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+}
+.species-row-lbl {
+  font-size: 12px; color: var(--quiet); font-weight: 600; width: 38px; flex-shrink: 0;
+}
+.diff-pills {
+  display: flex; gap: 6px; flex-wrap: wrap; flex: 1;
+}
+.diff-choice {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-family: inherit; padding: 6px 10px; border-radius: 11px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-width: 56px; line-height: 1.25; transition: transform .08s;
+}
+.diff-choice:active { transform: scale(.96); }
+.diff-choice .dc-name { font-size: 12px; font-weight: 700; }
+.diff-choice .dc-price { font-size: 10.5px; color: var(--quiet); margin-top: 1px; }
+.diff-choice.active { border-color: transparent; color: #FFFFFF; }
+.diff-choice.active .dc-price { color: rgb(255 255 255 / .9); }
+.diff-choice.active.d-easy { background: #64748B; }
+.diff-choice.active.d-normal { background: #0EA5E9; }
+.diff-choice.active.d-hard { background: #EC4899; }
+.diff-choice.active.d-chaos { background: #F97316; }
+.diff-choice.active.d-extreme { background: #DC2626; }
+.party-circles {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+}
+.party-circle {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 700;
+  width: 28px; height: 28px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.party-circle.active {
+  background: var(--accent); border-color: var(--accent); color: #FFFFFF;
+}
+.party-share-inline {
+  font-size: 12.5px; font-weight: 800; color: var(--green); margin-left: 4px;
+}
+.preset-foot {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
   padding: 12px 18px; border-top: 1px solid var(--border); background: var(--card);
+}
+.preset-cancel-btn {
+  appearance: none; border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-family: inherit; font-size: 14px; font-weight: 700; height: 44px; border-radius: 12px; cursor: pointer;
+}
+.preset-save-btn {
+  appearance: none; border: none; background: var(--accent); color: #FFFFFF;
+  font-family: inherit; font-size: 14px; font-weight: 800; height: 44px; border-radius: 12px; cursor: pointer;
+}
+.preset-save-btn.over-limit {
+  background: var(--red); opacity: .75;
+}
+.preset-est-lbl.over-limit {
+  color: var(--red); font-weight: 700;
 }
 .party-popover.open { display: flex; }
 .party-opt {
@@ -541,30 +622,24 @@ body {
       <div style="display:flex;align-items:center;gap:10px;min-width:0;">
         <span id="presetAvatarWrap"></span>
         <div style="min-width:0;">
-          <h2 id="presetTitle" style="margin:0;font-size:17px;font-weight:800;">보스 설정</h2>
-          <div id="presetSub" style="font-size:12px;color:var(--quiet);margin-top:2px;">잡는 보스와 파티 인원을 선택하세요</div>
+          <h2 id="presetTitle" style="margin:0;font-size:18px;font-weight:800;">보스 설정</h2>
+          <div id="presetSub" style="font-size:12px;color:var(--quiet);margin-top:2px;">보스를 선택하고 난이도와 인원수를 설정하세요</div>
         </div>
       </div>
-      <button type="button" class="del-btn" id="closePresetModal" aria-label="닫기" style="font-size:18px;">✕</button>
-    </div>
-    <div class="preset-summary">
-      <span id="presetCountText" style="font-weight:700;color:var(--quiet);">주간 0/12마리</span>
-      <span id="presetEstText" style="font-weight:800;color:var(--green);font-size:15px;">예상 0</span>
-    </div>
-    <div class="preset-filters" id="presetFilters">
-      <button type="button" class="pill active" data-ptier="all">전체</button>
-      <button type="button" class="pill" data-ptier="selected">선택됨</button>
-      <button type="button" class="pill" data-ptier="monthly">월간</button>
-      <button type="button" class="pill" data-ptier="high">상위</button>
-      <button type="button" class="pill" data-ptier="mid">중위</button>
-      <button type="button" class="pill" data-ptier="low">하위</button>
+      <div class="preset-head-right">
+        <button type="button" class="preset-sort-btn" id="presetSortBtn">역순 ↓</button>
+        <div class="preset-est-wrap">
+          <div class="preset-est-val" id="presetEstText">0 메소</div>
+          <div class="preset-est-lbl" id="presetCountText">예상 수익</div>
+        </div>
+      </div>
     </div>
     <div class="preset-body">
       <div class="preset-grid" id="presetBossGrid"></div>
     </div>
     <div class="preset-foot">
-      <button type="button" class="chip-action-btn" id="presetClearBtn" style="height:36px;padding:0 14px;font-size:13px;">선택 초기화</button>
-      <button type="button" class="chip-action-btn all-done" id="presetDoneBtn" style="height:38px;padding:0 22px;font-size:14px;">완료</button>
+      <button type="button" class="preset-cancel-btn" id="closePresetModal">취소</button>
+      <button type="button" class="preset-save-btn" id="presetDoneBtn">저장 (0)</button>
     </div>
   </div>
 </div>
@@ -1116,16 +1191,53 @@ function render() {
 }
 
 let presetModalCharId = null;
-let presetModalTier = 'all';
+let presetSortDesc = true;
+let presetDraftSel = {};   // speciesName -> selected boss.key
+let presetDraftParty = {}; // boss.key -> partySize (1..maxParty)
+
+const DIFF_ORDER = { '이지': 1, '노멀': 2, '하드': 3, '카오스': 4, '익스트림': 5 };
+function diffClass(diff) {
+  if (diff === '이지') return 'd-easy';
+  if (diff === '노멀') return 'd-normal';
+  if (diff === '하드') return 'd-hard';
+  if (diff === '카오스') return 'd-chaos';
+  if (diff === '익스트림') return 'd-extreme';
+  return 'd-normal';
+}
+
+function getBossSpeciesGroups() {
+  const map = new Map();
+  BOSSES.forEach(b => {
+    const sp = b.name;
+    if (!map.has(sp)) {
+      map.set(sp, { name: sp, styleKey: b.styleKey || b.name, monthly: !!b.monthly, variants: [], maxPrice: 0 });
+    }
+    const g = map.get(sp);
+    g.variants.push(b);
+    if (b.price > g.maxPrice) g.maxPrice = b.price;
+  });
+  const arr = Array.from(map.values());
+  arr.forEach(g => g.variants.sort((a, b) => (DIFF_ORDER[a.diff] || 9) - (DIFF_ORDER[b.diff] || 9)));
+  arr.sort((a, b) => {
+    if (a.monthly !== b.monthly) return a.monthly ? 1 : -1;
+    return presetSortDesc ? (b.maxPrice - a.maxPrice) : (a.maxPrice - b.maxPrice);
+  });
+  return arr;
+}
 
 function openBossPresetModal(cid) {
   presetModalCharId = cid;
-  presetModalTier = 'all';
-  document.querySelectorAll('#presetFilters .pill').forEach(p => {
-    p.classList.toggle('active', p.dataset.ptier === 'all');
-  });
+  presetSortDesc = true;
+  presetDraftSel = {};
+  presetDraftParty = {};
   if (!store.presets) store.presets = {};
-  if (!store.presets[cid]) store.presets[cid] = [];
+  const existingKeys = new Set(store.presets[cid] || []);
+  BOSSES.forEach(b => {
+    presetDraftParty[b.key] = Math.min(getParty(cid, b.key), b.maxParty);
+    if (existingKeys.has(b.key)) {
+      presetDraftSel[b.name] = b.key;
+    }
+  });
   renderPresetModal();
   document.getElementById('bossPresetModal').classList.add('open');
 }
@@ -1134,85 +1246,149 @@ function closeBossPresetModal() {
   closePartyPopover();
   document.getElementById('bossPresetModal').classList.remove('open');
   presetModalCharId = null;
+}
+
+function saveBossPresetModal() {
+  if (!presetModalCharId) return;
+  const keys = Object.values(presetDraftSel).filter(Boolean);
+  const weeklyCount = keys.map(k => BOSSES.find(b => b.key === k)).filter(b => b && !b.monthly).length;
+  if (weeklyCount > 12) {
+    alert(`주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${weeklyCount}마리가 선택되었습니다.\n(월간 검은 마법사는 12마리에서 제외됩니다.)`);
+    return;
+  }
+  const cid = presetModalCharId;
+  if (!store.presets) store.presets = {};
+  if (!store.party) store.party = {};
+  if (!store.party[cid]) store.party[cid] = {};
+  store.presets[cid] = keys;
+  Object.entries(presetDraftParty).forEach(([bkey, p]) => {
+    store.party[cid][bkey] = p;
+  });
+  saveStore();
+  closeBossPresetModal();
   render();
+}
+
+function fmtExactMeso(n) {
+  const num = Math.floor(n || 0);
+  if (num === 0) return '0 메소';
+  const eok = Math.floor(num / 100000000);
+  const man = Math.floor((num % 100000000) / 10000);
+  const rem = num % 10000;
+  let out = '';
+  if (eok > 0) out += `${eok}억`;
+  if (man > 0) out += `${man}만`;
+  if (rem > 0) out += `${rem}`;
+  return `${out} 메소`;
 }
 
 function renderPresetModal() {
   if (!presetModalCharId) return;
   const c = store.chars.find(x => x.id === presetModalCharId);
   if (!c) return;
-  if (!store.presets) store.presets = {};
-  if (!store.presets[c.id]) store.presets[c.id] = [];
-  const selectedKeys = new Set(store.presets[c.id]);
 
   document.getElementById('presetAvatarWrap').innerHTML = c.avatar
     ? `<span class="char-avatar-wrap" style="width:40px;height:40px;"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" style="width:40px;height:40px;"></span>`
     : `<span class="char-avatar-ph" style="width:40px;height:40px;">${c.name.slice(0, 1)}</span>`;
   document.getElementById('presetTitle').textContent = `${c.name} 보스 설정`;
-  document.getElementById('presetSub').textContent = c.memo ? `${c.memo} · 누를 때마다 자동 저장` : '잡는 보스와 파티 인원을 선택하세요';
+  document.getElementById('presetSub').textContent = '보스를 선택하고 난이도와 인원수를 설정하세요';
+  document.getElementById('presetSortBtn').textContent = presetSortDesc ? '역순 ↓' : '정순 ↑';
 
-  const pickedBosses = BOSSES.filter(b => selectedKeys.has(b.key));
-  const pickedWeekly = pickedBosses.filter(b => !b.monthly).sort((a, b) => Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)) - Math.floor(a.price / Math.min(getParty(c.id, a.key), a.maxParty)));
+  const pickedKeys = Object.values(presetDraftSel).filter(Boolean);
+  const pickedBosses = pickedKeys.map(k => BOSSES.find(b => b.key === k)).filter(Boolean);
+  const pickedWeekly = pickedBosses.filter(b => !b.monthly)
+    .sort((a, b) => Math.floor(b.price / (presetDraftParty[b.key] || 1)) - Math.floor(a.price / (presetDraftParty[a.key] || 1)));
   const pickedMonthly = pickedBosses.filter(b => b.monthly);
-  const estWeekly = pickedWeekly.slice(0, 12).reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
-  const estMonthly = pickedMonthly.reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
-  document.getElementById('presetCountText').textContent = `주간 ${pickedWeekly.length}/12마리${pickedMonthly.length ? ' · 월간 ' + pickedMonthly.length : ''}`;
-  document.getElementById('presetEstText').textContent = `예상 ${fmtMeso(estWeekly + estMonthly)}`;
+  const estWeekly = pickedWeekly.slice(0, 12).reduce((s, b) => s + Math.floor(b.price / (presetDraftParty[b.key] || 1)), 0);
+  const estMonthly = pickedMonthly.reduce((s, b) => s + Math.floor(b.price / (presetDraftParty[b.key] || 1)), 0);
+
+  const overLimit = pickedWeekly.length > 12;
+  document.getElementById('presetEstText').textContent = fmtExactMeso(estWeekly + estMonthly);
+  const cntEl = document.getElementById('presetCountText');
+  cntEl.textContent = overLimit
+    ? `주간 ${pickedWeekly.length}/12마리 초과! (12마리 이하로 줄여 주세요)`
+    : `예상 수익 · 주간 ${pickedWeekly.length}/12${pickedMonthly.length ? ' · 월간 ' + pickedMonthly.length : ''}`;
+  cntEl.classList.toggle('over-limit', overLimit);
+  const saveBtn = document.getElementById('presetDoneBtn');
+  saveBtn.textContent = overLimit ? `저장 불가 (주간 ${pickedWeekly.length}/12)` : `저장 (${pickedKeys.length})`;
+  saveBtn.classList.toggle('over-limit', overLimit);
 
   const grid = document.getElementById('presetBossGrid');
   grid.innerHTML = '';
-  const list = BOSSES.filter(b => {
-    if (presetModalTier === 'all') return true;
-    if (presetModalTier === 'selected') return selectedKeys.has(b.key);
-    return b.tier === presetModalTier;
-  });
+  getBossSpeciesGroups().forEach(g => {
+    const selKey = presetDraftSel[g.name] || null;
+    const selBoss = selKey ? g.variants.find(v => v.key === selKey) : null;
+    const selParty = selBoss ? Math.min(presetDraftParty[selBoss.key] || 1, selBoss.maxParty) : 1;
+    const selShare = selBoss ? Math.floor(selBoss.price / selParty) : 0;
+    const img = BOSS_IMAGES[g.styleKey] || '';
 
-  if (list.length === 0) {
-    grid.innerHTML = '<div class="notice" style="grid-column:1/-1;text-align:center;padding:18px;">조건에 맞는 보스가 없어요.</div>';
-    return;
-  }
-
-  list.forEach(b => {
-    const on = selectedKeys.has(b.key);
-    const p = Math.min(getParty(c.id, b.key), b.maxParty);
-    const share = Math.floor(b.price / p);
-    const img = BOSS_IMAGES[b.styleKey || b.name] || '';
     const card = document.createElement('div');
-    card.className = `boss-row${on ? ' cleared' : ''}`;
-    card.innerHTML = `<span class="check-box">✓</span><div class="boss-card-top"><img class="boss-avatar" src="${img}" alt="${b.name}" loading="lazy"><div class="boss-info"><span class="boss-name">${b.name}</span><div class="boss-tags"><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div></div></div><div class="boss-card-bottom"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
-    card.onclick = (e) => {
-      const pbtn = e.target.closest('.party-btn');
-      if (pbtn) {
-        e.stopPropagation();
-        openPartyPopover(pbtn, c.id, b, () => renderPresetModal());
-        return;
+    card.className = `species-card${selBoss ? ' active' : ''}`;
+    card.innerHTML = `
+      <div class="species-head">
+        <div class="species-title">
+          ${img ? `<img src="${img}" alt="${g.name}" loading="lazy">` : ''}
+          <span class="species-name">${g.name}</span>
+          ${g.monthly ? '<span class="monthly-badge">월간</span>' : ''}
+        </div>
+        ${selBoss ? `<span class="species-share">${fmtExactMeso(selShare)}</span>` : ''}
+      </div>
+      <div class="species-row">
+        <span class="species-row-lbl">난이도</span>
+        <div class="diff-pills"></div>
+      </div>
+      ${selBoss ? `<div class="species-row"><span class="species-row-lbl">인원수</span><div class="party-circles"></div><span class="party-share-inline">${fmtMeso(selShare)}</span></div>` : ''}
+    `;
+
+    const dp = card.querySelector('.diff-pills');
+    g.variants.forEach(v => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      const isAct = selKey === v.key;
+      btn.className = `diff-choice${isAct ? ' active ' + diffClass(v.diff) : ''}`;
+      btn.innerHTML = `<span class="dc-name">${v.diff}</span><span class="dc-price">${fmtMeso(v.price)}</span>`;
+      btn.onclick = () => {
+        if (selKey === v.key) {
+          delete presetDraftSel[g.name];
+        } else {
+          const prevWeekly = Object.values(presetDraftSel)
+            .map(k => BOSSES.find(b => b.key === k))
+            .filter(b => b && !b.monthly && b.name !== g.name).length;
+          presetDraftSel[g.name] = v.key;
+          if (!v.monthly && prevWeekly + 1 > 12) {
+            alert(`주간 보스는 최대 12마리까지만 선택할 수 있어요!\n현재 주간 ${prevWeekly + 1}마리가 선택되었습니다.\n12마리 이하로 줄여야 저장할 수 있어요. (월간 검은 마법사 제외)`);
+          }
+        }
+        renderPresetModal();
+      };
+      dp.appendChild(btn);
+    });
+
+    if (selBoss) {
+      const pc = card.querySelector('.party-circles');
+      for (let i = 1; i <= selBoss.maxParty; i++) {
+        const cb = document.createElement('button');
+        cb.type = 'button';
+        cb.className = `party-circle${i === selParty ? ' active' : ''}`;
+        cb.textContent = String(i);
+        cb.onclick = () => {
+          presetDraftParty[selBoss.key] = i;
+          renderPresetModal();
+        };
+        pc.appendChild(cb);
       }
-      closePartyPopover();
-      if (selectedKeys.has(b.key)) selectedKeys.delete(b.key);
-      else selectedKeys.add(b.key);
-      store.presets[c.id] = Array.from(selectedKeys);
-      saveStore();
-      renderPresetModal();
-    };
+    }
+
     grid.appendChild(card);
   });
 }
 
-document.querySelectorAll('#presetFilters .pill').forEach(btn => {
-  btn.onclick = () => {
-    presetModalTier = btn.dataset.ptier;
-    document.querySelectorAll('#presetFilters .pill').forEach(p => p.classList.toggle('active', p === btn));
-    renderPresetModal();
-  };
-});
-document.getElementById('closePresetModal').onclick = closeBossPresetModal;
-document.getElementById('presetDoneBtn').onclick = closeBossPresetModal;
-document.getElementById('presetClearBtn').onclick = () => {
-  if (!presetModalCharId) return;
-  store.presets[presetModalCharId] = [];
-  saveStore();
+document.getElementById('presetSortBtn').onclick = () => {
+  presetSortDesc = !presetSortDesc;
   renderPresetModal();
 };
+document.getElementById('closePresetModal').onclick = closeBossPresetModal;
+document.getElementById('presetDoneBtn').onclick = saveBossPresetModal;
 document.getElementById('bossPresetModal').addEventListener('click', (e) => {
   if (e.target === e.currentTarget) closeBossPresetModal();
 });
