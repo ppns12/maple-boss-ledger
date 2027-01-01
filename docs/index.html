@@ -57,7 +57,14 @@ body {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  cursor: pointer;
+  user-select: none;
+  border-radius: 10px;
+  padding: 2px 4px;
+  margin: -2px -4px;
+  transition: opacity .15s;
 }
+.title-group:active { opacity: .65; }
 .title-group img { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
 .title-group h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
 .subtitle { font-size: 12px; color: var(--quiet); margin-top: 2px; }
@@ -410,7 +417,7 @@ body {
 <body>
 <div class="wrap">
   <header class="topbar">
-    <div class="title-group">
+    <div class="title-group" id="homeLogoBtn" role="button" tabindex="0" aria-label="홈으로 돌아가기" title="홈으로 돌아가기">
       <img src="icon.svg" alt="보스 메소 기록장">
       <div>
         <h1>보스 메소 기록장</h1>
@@ -1365,6 +1372,22 @@ document.getElementById('lookupCharBtn').onclick = async () => {
 };
 
 document.getElementById('editCharBtn').onclick = () => openCharSheet(store.chars.find(c => c.id === selectedCharId));
+function goHome() {
+  closePartyPopover();
+  document.getElementById('bossPresetModal').classList.remove('open');
+  document.getElementById('charSheet').classList.remove('open');
+  document.getElementById('syncSheet').classList.remove('open');
+  presetModalCharId = null;
+  manageCharsMode = false;
+  selectedCharId = '__all__';
+  localStorage.setItem('mbl_selected_char', '__all__');
+  activeTab = 'boss';
+  render();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+const homeLogoBtn = document.getElementById('homeLogoBtn');
+homeLogoBtn.onclick = goHome;
+homeLogoBtn.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); goHome(); } };
 document.getElementById('addCharTopBtn').onclick = () => openCharSheet(null);
 document.getElementById('backToAllBtn').onclick = () => { selectedCharId = '__all__'; localStorage.setItem('mbl_selected_char', '__all__'); render(); };
 document.getElementById('closeCharSheet').onclick = () => document.getElementById('charSheet').classList.remove('open');
