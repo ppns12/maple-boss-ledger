@@ -1540,17 +1540,50 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
     closeCharMenuPopover();
     document.getElementById('syncSheet').classList.add('open');
     const fb = document.getElementById('nexonFeedback');
-    if (fb) { fb.className = 'notice err'; fb.textContent = '외형을 최신화하려면 먼저 넥슨 오픈 API 키를 넣어 주세요.'; }
+    if (fb) { fb.className = 'notice err'; fb.textContent = '최신화를 하려면 먼저 넥슨 오픈 API 키를 넣어 주세요.'; }
     return;
   }
   const btn = e.currentTarget;
   btn.disabled = true;
-  btn.textContent = '불러오는 중...';
+  btn.textContent = '동기화 중...';
   try {
     const info = await fetchCharacterBasicByName(c.name);
     if (info.error) throw new Error(info.error);
     if (info.avatar) c.avatar = info.avatar;
     if (info.memo) c.memo = info.memo;
+
+    let newlyMarked = 0;
+    try {
+      const idRes = await fetch(`https://open.api.nexon.com/maplestory/v1/id?character_name=${encodeURIComponent(c.name)}`, { headers: { 'x-nxopen-api-key': key } });
+      if (idRes.ok) {
+        const { ocid } = await idRes.json();
+        if (ocid) {
+          const stRes = await fetch(`https://open.api.nexon.com/maplestory/v1/scheduler/character-state?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+          if (stRes.ok) {
+            const data = await stRes.json();
+            const wk = getWeekStartISO(0);
+            const hasPreset = store.presets && Array.isArray(store.presets[c.id]) && store.presets[c.id].length > 0;
+            const presetSet = hasPreset ? new Set(store.presets[c.id]) : null;
+            (data.boss_contents || []).forEach(b => {
+              if (String(b.complete_flag).toLowerCase() === 'true') {
+                const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
+                if (!BOSSES.some(x => x.key === bk)) return;
+                if (presetSet && !presetSet.has(bk)) return;
+                if (!isCleared(c.id, wk, bk)) {
+                  const periodKey = isMonthlyBoss(bk) ? getMonthKey(wk) : wk;
+                  if (!store.cleared[c.id]) store.cleared[c.id] = {};
+                  if (!store.cleared[c.id][periodKey]) store.cleared[c.id][periodKey] = {};
+                  store.cleared[c.id][periodKey][bk] = 1;
+                  newlyMarked++;
+                }
+              }
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
+    cloudSyncState = newlyMarked > 0 ? `${c.name} 반영 (+${newlyMarked})` : `${c.name} 최신화됨`;
     saveStore();
     closeCharMenuPopover();
     render();
