@@ -1,0 +1,867 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1D22">
+<title>보스 메소 기록장</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+:root {
+  --ground: #F6F7F9;
+  --card: #FFFFFF;
+  --fill: #F3F4F6;
+  --text: #111214;
+  --quiet: #6B7078;
+  --faint: #9AA0A8;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --green: #16A34A;
+  --red: #DC2626;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #101114;
+    --card: #1B1D22;
+    --fill: rgb(255 255 255 / .08);
+    --text: #F4F5F7;
+    --quiet: #B6BAC4;
+    --faint: #7E8490;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --green: #4ADE80;
+    --red: #F87171;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--ground);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+.wrap {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 16px 16px calc(32px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.title-group img { width: 32px; height: 32px; border-radius: 8px; flex-shrink: 0; }
+.title-group h1 { margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.subtitle { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+.top-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.sync-btn {
+  appearance: none;
+  border: none;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 0 13px;
+  height: 38px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.sync-btn:active { transform: scale(.97); }
+.char-strip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.char-pill {
+  appearance: none;
+  border: none;
+  background: var(--card);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.char-pill.active { background: var(--key); color: var(--on-key); }
+.char-pill.add-pill { background: var(--fill); color: var(--text); }
+.hero {
+  background: linear-gradient(135deg, #312E81 0%, #1E1B4B 55%, #0F172A 100%);
+  border-radius: 20px;
+  padding: 20px;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.week-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.week-nav { display: flex; align-items: center; gap: 4px; }
+.icon-btn {
+  appearance: none;
+  border: none;
+  background: rgb(255 255 255 / .14);
+  color: #FFFFFF;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  font-size: 16px;
+  cursor: pointer;
+}
+.week-label { font-size: 13px; color: rgb(255 255 255 / .86); font-weight: 500; padding: 0 4px; }
+.status-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / .16);
+}
+.hero-caption { font-size: 12px; color: rgb(255 255 255 / .74); }
+.hero-amount { font-size: 32px; font-weight: 800; line-height: 1.1; letter-spacing: -0.025em; }
+.hero-amount span.unit { font-size: 18px; font-weight: 600; color: rgb(255 255 255 / .76); margin-left: 3px; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: rgb(255 255 255 / .84); }
+.cap-bar-wrap { display: flex; flex-direction: column; gap: 6px; }
+.cap-row { display: flex; justify-content: space-between; font-size: 12px; color: rgb(255 255 255 / .84); }
+.cap-track { width: 100%; height: 7px; background: rgb(255 255 255 / .22); border-radius: 999px; overflow: hidden; }
+.cap-fill { height: 100%; background: #FFFFFF; border-radius: 999px; transition: transform 200ms ease-out; transform-origin: left center; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--card); padding: 5px; border-radius: 14px; }
+.tab-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  height: 40px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--key); color: var(--on-key); }
+.card { background: var(--card); border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.section-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.section-title { margin: 0; font-size: 15px; font-weight: 700; }
+.section-note { font-size: 12px; color: var(--quiet); }
+.text-btn {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 600; height: 32px; padding: 0 11px; border-radius: 999px; cursor: pointer;
+}
+.tier-pills { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.pill {
+  appearance: none; border: none; background: var(--fill); color: var(--quiet);
+  font-family: inherit; font-size: 13px; font-weight: 600; padding: 0 13px; height: 36px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+}
+.pill.active { background: var(--key); color: var(--on-key); }
+.summary-list, .boss-list { display: flex; flex-direction: column; gap: 6px; }
+.summary-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 58px; padding: 10px 12px; border-radius: 14px; background: var(--fill); cursor: pointer;
+}
+.summary-name { font-size: 15px; font-weight: 700; }
+.summary-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+.summary-amount { font-size: 15px; font-weight: 700; }
+.boss-row {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 10px;
+  min-height: 54px; padding: 8px 6px; border-radius: 12px; cursor: pointer;
+}
+.boss-row.cleared { background: var(--fill); }
+.check-box {
+  width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--quiet);
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: transparent;
+}
+.boss-row.cleared .check-box { background: var(--key); border-color: var(--key); color: var(--on-key); }
+.boss-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.boss-name { font-size: 14px; font-weight: 600; }
+.diff-tag { font-size: 11px; font-weight: 600; color: var(--quiet); margin-left: 5px; }
+.boss-sub { font-size: 12px; color: var(--quiet); }
+.boss-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.party-btn {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 12px; font-weight: 600; min-width: 44px; height: 36px; padding: 0 8px; border-radius: 10px; cursor: pointer;
+}
+.boss-row.cleared .party-btn { background: var(--card); }
+.boss-price { font-size: 13px; font-weight: 700; text-align: right; min-width: 68px; }
+.boss-row.excluded .boss-price { color: var(--faint); text-decoration: line-through; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.field { display: flex; flex-direction: column; gap: 4px; }
+.field.full { grid-column: 1 / -1; }
+.field label { font-size: 12px; color: var(--quiet); font-weight: 500; }
+.field input, .field select {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 14px; height: 44px; padding: 0 12px; border-radius: 12px; outline: none;
+}
+.field input:focus, .field select:focus { box-shadow: 0 0 0 2px var(--key); }
+.primary-btn {
+  appearance: none; border: none; background: var(--key); color: var(--on-key);
+  font-family: inherit; font-size: 14px; font-weight: 700; height: 46px; border-radius: 12px; cursor: pointer; width: 100%;
+}
+.secondary-btn {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 14px; font-weight: 600; height: 44px; border-radius: 12px; cursor: pointer; width: 100%;
+}
+.danger-btn {
+  appearance: none; border: none; background: var(--fill); color: var(--red);
+  font-family: inherit; font-size: 14px; font-weight: 600; height: 44px; border-radius: 12px; cursor: pointer; width: 100%;
+}
+.loot-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 48px; padding: 6px 0; }
+.loot-meta { font-size: 12px; color: var(--quiet); }
+.loot-val { font-size: 14px; font-weight: 700; }
+.del-btn { appearance: none; border: none; background: transparent; color: var(--quiet); width: 34px; height: 34px; font-size: 16px; cursor: pointer; }
+.backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .45); display: none; align-items: flex-end; justify-content: center; z-index: 40; }
+.backdrop.open { display: flex; }
+.sheet {
+  width: 100%; max-width: 520px; background: var(--card); border-radius: 22px 22px 0 0;
+  padding: 20px 18px calc(22px + env(safe-area-inset-bottom)); box-shadow: 0 8px 28px rgb(0 0 0 / .18);
+  display: flex; flex-direction: column; gap: 12px; max-height: 90vh; overflow-y: auto;
+}
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head h2 { margin: 0; font-size: 17px; }
+.party-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.party-choice {
+  appearance: none; border: none; background: var(--fill); color: var(--text);
+  font-family: inherit; font-size: 15px; font-weight: 700; height: 48px; border-radius: 12px; cursor: pointer;
+}
+.party-choice.active { background: var(--key); color: var(--on-key); }
+.notice { font-size: 13px; color: var(--quiet); line-height: 1.5; }
+.notice.ok { color: var(--green); }
+.notice.err { color: var(--red); }
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="topbar">
+    <div class="title-group">
+      <img src="icon.svg" alt="보스 메소 기록장">
+      <div>
+        <h1>보스 메소 기록장</h1>
+        <div class="subtitle" id="charSubtitle">캐릭터 닉네임별 &amp; 전체 합산</div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button type="button" class="sync-btn" id="openSyncBtn">설정·동기화</button>
+    </div>
+  </header>
+
+  <nav class="char-strip" id="charStrip" aria-label="캐릭터 선택"></nav>
+
+  <section class="hero">
+    <div class="week-row">
+      <div class="week-nav">
+        <button type="button" class="icon-btn" id="prevWeek" aria-label="이전 주">‹</button>
+        <span class="week-label" id="weekLabel"></span>
+        <button type="button" class="icon-btn" id="nextWeek" aria-label="다음 주">›</button>
+      </div>
+      <span class="status-pill" id="syncBadge">로컬 저장</span>
+    </div>
+    <div>
+      <div class="hero-caption" id="heroCaption">이번 주 실수령 합계</div>
+      <div class="hero-amount" id="totalAmount">0<span class="unit">메소</span></div>
+      <div class="hero-meta">
+        <span id="crystalSumLabel">결정석 0</span>
+        <span id="lootSumLabel">분배금 0</span>
+      </div>
+    </div>
+    <div class="cap-bar-wrap">
+      <div class="cap-row">
+        <span id="capLabel">주간 결정석 판매</span>
+        <span id="capText">0 / 12마리</span>
+      </div>
+      <div class="cap-track"><div class="cap-fill" id="capFill" style="transform:scaleX(0)"></div></div>
+    </div>
+  </section>
+
+  <section id="viewAll" class="card hidden">
+    <div class="section-head">
+      <h2 class="section-title">캐릭터별 주간 수익</h2>
+      <span class="section-note">탭해서 보스 체크</span>
+    </div>
+    <div class="summary-list" id="summaryList"></div>
+  </section>
+
+  <div id="viewChar" style="display:flex;flex-direction:column;gap:12px;">
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="boss">주간 보스</button>
+      <button type="button" class="tab-btn" data-tab="loot">드롭·분배금</button>
+    </div>
+
+    <section id="tabBoss" class="card">
+      <div class="section-head">
+        <h2 class="section-title" id="bossCardTitle">보스 클리어 체크</h2>
+        <button type="button" class="text-btn" id="editCharBtn">닉네임 수정</button>
+      </div>
+      <div class="tier-pills" id="tierPills">
+        <button type="button" class="pill active" data-tier="all">전체</button>
+        <button type="button" class="pill" data-tier="cleared">완료만</button>
+        <button type="button" class="pill" data-tier="high">상위</button>
+        <button type="button" class="pill" data-tier="mid">중위</button>
+        <button type="button" class="pill" data-tier="low">하위</button>
+      </div>
+      <div class="boss-list" id="bossList"></div>
+    </section>
+
+    <section id="tabLoot" class="card hidden">
+      <div class="section-head">
+        <h2 class="section-title">아이템·분배금 추가</h2>
+        <span class="section-note">경매장 수수료 반영</span>
+      </div>
+      <form id="lootForm" class="form-grid">
+        <div class="field full">
+          <label for="lootName">아이템명</label>
+          <input id="lootName" type="text" placeholder="예: 칠흑 장신구, 에테르넬 조각" required>
+        </div>
+        <div class="field">
+          <label for="lootPrice">판매가 (만 메소)</label>
+          <input id="lootPrice" type="number" inputmode="numeric" placeholder="예: 50000" min="1" required>
+        </div>
+        <div class="field">
+          <label for="lootParty">파티 인원</label>
+          <select id="lootParty">
+            <option value="1">1인 (독식)</option>
+            <option value="2">2인</option>
+            <option value="3">3인</option>
+            <option value="4">4인</option>
+            <option value="5">5인</option>
+            <option value="6">6인</option>
+          </select>
+        </div>
+        <div class="field full">
+          <label for="lootFee">수수료</label>
+          <select id="lootFee">
+            <option value="0.03">3% (MVP/PC방)</option>
+            <option value="0.05">5% (일반 경매장)</option>
+            <option value="0">0% (직거래)</option>
+          </select>
+        </div>
+        <div class="field full">
+          <button type="submit" class="primary-btn">이번 주 수익에 추가</button>
+        </div>
+      </form>
+      <div id="lootList"></div>
+    </section>
+  </div>
+</div>
+
+<!-- Party sheet -->
+<div class="backdrop" id="partySheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="partySheetTitle">파티 인원 선택</h2>
+      <button type="button" class="del-btn" id="closePartySheet" aria-label="닫기">✕</button>
+    </div>
+    <div class="notice" id="partySheetSub"></div>
+    <div class="party-grid" id="partyGrid"></div>
+  </div>
+</div>
+
+<!-- Character sheet -->
+<div class="backdrop" id="charSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 id="charSheetTitle">주보캐 추가</h2>
+      <button type="button" class="del-btn" id="closeCharSheet" aria-label="닫기">✕</button>
+    </div>
+    <form id="charForm" style="display:flex;flex-direction:column;gap:12px;">
+      <div class="field">
+        <label for="charNameInput">캐릭터 닉네임</label>
+        <input id="charNameInput" type="text" placeholder="예: 현성듀블" required>
+      </div>
+      <div class="field">
+        <label for="charMemoInput">직업 · 메모 (선택)</label>
+        <input id="charMemoInput" type="text" placeholder="예: 엘리시움 · 297 듀블 · 노말 유피">
+      </div>
+      <button type="submit" class="primary-btn" id="charSaveBtn">저장하기</button>
+      <button type="button" class="danger-btn hidden" id="charDeleteBtn">이 캐릭터 삭제</button>
+    </form>
+  </div>
+</div>
+
+<!-- Settings & Sync sheet -->
+<div class="backdrop" id="syncSheet">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2>설정 · API / 클라우드 동기화</h2>
+      <button type="button" class="del-btn" id="closeSyncSheet" aria-label="닫기">✕</button>
+    </div>
+    <div class="notice">모든 키는 이 기기의 브라우저(localStorage)에만 저장되며 GitHub에는 절대 올라가지 않아요.</div>
+    <div class="field">
+      <label for="nexonKeyInput">넥슨 오픈 API 키 (보스 자동 체크용)</label>
+      <input id="nexonKeyInput" type="password" placeholder="test_... 또는 live_...">
+    </div>
+    <button type="button" class="primary-btn" id="nexonSyncBtn">선택 캐릭터 보스 API 동기화</button>
+    <div class="notice" id="nexonFeedback"></div>
+
+    <div class="field" style="margin-top:8px;">
+      <label for="sbUrlInput">클라우드 동기화 Supabase URL (선택)</label>
+      <input id="sbUrlInput" type="url" placeholder="https://xxxx.supabase.co">
+    </div>
+    <div class="field">
+      <label for="sbKeyInput">Supabase Anon Key (선택)</label>
+      <input id="sbKeyInput" type="password" placeholder="eyJ...">
+    </div>
+    <div class="field">
+      <label for="sbRoomInput">동기화 코드 (내 전용 ID)</label>
+      <input id="sbRoomInput" type="text" placeholder="예: my-maple-2027">
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="secondary-btn" id="cloudPullBtn">클라우드 불러오기</button>
+      <button type="button" class="secondary-btn" id="cloudPushBtn">클라우드 저장</button>
+    </div>
+    <div class="notice" id="cloudFeedback"></div>
+  </div>
+</div>
+
+<script>
+const BOSSES = [
+  { key: '발드릭스:익스트림', name: '발드릭스', diff: '익스트림', tier: 'high', price: 9600000000, maxParty: 3 },
+  { key: '림보:익스트림', name: '림보', diff: '익스트림', tier: 'high', price: 7500000000, maxParty: 3 },
+  { key: '유피테르:하드', name: '유피테르', diff: '하드', tier: 'high', price: 5387000000, maxParty: 3 },
+  { key: '카링:익스트림', name: '카링', diff: '익스트림', tier: 'high', price: 4845000000, maxParty: 6 },
+  { key: '대적자:익스트림', name: '최초의 대적자', diff: '익스트림', tier: 'high', price: 4712000000, maxParty: 3 },
+  { key: '칼로스:익스트림', name: '감시자 칼로스', diff: '익스트림', tier: 'high', price: 4104000000, maxParty: 6 },
+  { key: '발드릭스:하드', name: '발드릭스', diff: '하드', tier: 'high', price: 3078000000, maxParty: 3 },
+  { key: '벨로나:하드', name: '벨로나', diff: '하드', tier: 'high', price: 2950000000, maxParty: 3 },
+  { key: '흉성:하드', name: '찬란한 흉성', diff: '하드', tier: 'high', price: 2678000000, maxParty: 3 },
+  { key: '림보:하드', name: '림보', diff: '하드', tier: 'high', price: 2385000000, maxParty: 3 },
+  { key: '세렌:익스트림', name: '선택받은 세렌', diff: '익스트림', tier: 'high', price: 1840000000, maxParty: 6 },
+  { key: '유피테르:노말', name: '유피테르', diff: '노말', tier: 'high', price: 1560000000, maxParty: 3 },
+  { key: '카링:하드', name: '카링', diff: '하드', tier: 'high', price: 1560000000, maxParty: 6 },
+  { key: '대적자:하드', name: '최초의 대적자', diff: '하드', tier: 'high', price: 1390000000, maxParty: 3 },
+  { key: '발드릭스:노말', name: '발드릭스', diff: '노말', tier: 'high', price: 1320000000, maxParty: 3 },
+  { key: '칼로스:카오스', name: '감시자 칼로스', diff: '카오스', tier: 'high', price: 1230000000, maxParty: 6 },
+  { key: '림보:노말', name: '림보', diff: '노말', tier: 'high', price: 995000000, maxParty: 3 },
+  { key: '벨로나:노말', name: '벨로나', diff: '노말', tier: 'high', price: 824000000, maxParty: 3 },
+  { key: '카링:노말', name: '카링', diff: '노말', tier: 'high', price: 593000000, maxParty: 6 },
+  { key: '흉성:노말', name: '찬란한 흉성', diff: '노말', tier: 'high', price: 576000000, maxParty: 3 },
+  { key: '스우:익스트림', name: '스우', diff: '익스트림', tier: 'mid', price: 545000000, maxParty: 2 },
+  { key: '대적자:노말', name: '최초의 대적자', diff: '노말', tier: 'high', price: 532000000, maxParty: 3 },
+  { key: '칼로스:노말', name: '감시자 칼로스', diff: '노말', tier: 'high', price: 479000000, maxParty: 6 },
+  { key: '벨로나:이지', name: '벨로나', diff: '이지', tier: 'high', price: 396000000, maxParty: 3 },
+  { key: '카링:이지', name: '카링', diff: '이지', tier: 'high', price: 320000000, maxParty: 6 },
+  { key: '세렌:하드', name: '선택받은 세렌', diff: '하드', tier: 'high', price: 302000000, maxParty: 6 },
+  { key: '대적자:이지', name: '최초의 대적자', diff: '이지', tier: 'high', price: 261000000, maxParty: 3 },
+  { key: '칼로스:이지', name: '감시자 칼로스', diff: '이지', tier: 'high', price: 238000000, maxParty: 6 },
+  { key: '세렌:노말', name: '선택받은 세렌', diff: '노말', tier: 'high', price: 167000000, maxParty: 6 },
+  { key: '진힐라:하드', name: '진 힐라', diff: '하드', tier: 'mid', price: 100000000, maxParty: 6 },
+  { key: '듄켈:하드', name: '듄켈', diff: '하드', tier: 'mid', price: 89600000, maxParty: 6 },
+  { key: '윌:하드', name: '윌', diff: '하드', tier: 'mid', price: 73200000, maxParty: 6 },
+  { key: '가엔슬:카오스', name: '가디언 엔젤 슬라임', diff: '카오스', tier: 'mid', price: 71300000, maxParty: 6 },
+  { key: '진힐라:노말', name: '진 힐라', diff: '노말', tier: 'mid', price: 67600000, maxParty: 6 },
+  { key: '더스크:카오스', name: '더스크', diff: '카오스', tier: 'mid', price: 66300000, maxParty: 6 },
+  { key: '루시드:하드', name: '루시드', diff: '하드', tier: 'mid', price: 59700000, maxParty: 6 },
+  { key: '스우:하드', name: '스우', diff: '하드', tier: 'mid', price: 48900000, maxParty: 6 },
+  { key: '데미안:하드', name: '데미안', diff: '하드', tier: 'mid', price: 46400000, maxParty: 6 },
+  { key: '듄켈:노말', name: '듄켈', diff: '노말', tier: 'mid', price: 23700000, maxParty: 6 },
+  { key: '더스크:노말', name: '더스크', diff: '노말', tier: 'mid', price: 22000000, maxParty: 6 },
+  { key: '윌:노말', name: '윌', diff: '노말', tier: 'mid', price: 20500000, maxParty: 6 },
+  { key: '루시드:노말', name: '루시드', diff: '노말', tier: 'mid', price: 17800000, maxParty: 6 },
+  { key: '윌:이지', name: '윌', diff: '이지', tier: 'mid', price: 16100000, maxParty: 6 },
+  { key: '루시드:이지', name: '루시드', diff: '이지', tier: 'mid', price: 14900000, maxParty: 6 },
+  { key: '가엔슬:노말', name: '가디언 엔젤 슬라임', diff: '노말', tier: 'mid', price: 12700000, maxParty: 6 },
+  { key: '데미안:노말', name: '데미안', diff: '노말', tier: 'mid', price: 8750000, maxParty: 6 },
+  { key: '스우:노말', name: '스우', diff: '노말', tier: 'mid', price: 8350000, maxParty: 6 },
+  { key: '파풀라투스:카오스', name: '파풀라투스', diff: '카오스', tier: 'low', price: 6550000, maxParty: 6 },
+  { key: '벨룸:카오스', name: '벨룸', diff: '카오스', tier: 'low', price: 4640000, maxParty: 6 },
+  { key: '매그너스:하드', name: '매그너스', diff: '하드', tier: 'low', price: 4280000, maxParty: 6 },
+  { key: '피에르:카오스', name: '피에르', diff: '카오스', tier: 'low', price: 4080000, maxParty: 6 },
+  { key: '반반:카오스', name: '반반', diff: '카오스', tier: 'low', price: 4070000, maxParty: 6 },
+  { key: '블러디퀸:카오스', name: '블러디퀸', diff: '카오스', tier: 'low', price: 4070000, maxParty: 6 },
+  { key: '자쿰:카오스', name: '자쿰', diff: '카오스', tier: 'low', price: 4040000, maxParty: 6 },
+];
+
+const DEFAULT_STORE = {
+  chars: [{ id: 'main', name: '닉네임 설정', memo: '엘리시움 · 297 듀블' }],
+  cleared: {},
+  party: {},
+  loot: {},
+};
+
+let store = loadStore();
+let weekOffset = 0;
+let currentTier = 'all';
+let selectedCharId = localStorage.getItem('mbl_selected_char') || '__all__';
+let editingCharId = null;
+
+function loadStore() {
+  try {
+    const raw = localStorage.getItem('mbl_store_v1');
+    if (raw) return { ...DEFAULT_STORE, ...JSON.parse(raw) };
+  } catch (_) {}
+  return JSON.parse(JSON.stringify(DEFAULT_STORE));
+}
+
+function saveStore() {
+  localStorage.setItem('mbl_store_v1', JSON.stringify(store));
+}
+
+function getWeekStartISO(offset = 0) {
+  const now = new Date();
+  const kst = new Date(now.getTime() + (now.getTimezoneOffset() + 540) * 60000);
+  const diff = (kst.getDay() - 4 + 7) % 7;
+  kst.setDate(kst.getDate() - diff + offset * 7);
+  return `${kst.getFullYear()}-${String(kst.getMonth() + 1).padStart(2, '0')}-${String(kst.getDate()).padStart(2, '0')}`;
+}
+
+function fmtWeek(iso) {
+  const d = new Date(iso + 'T00:00:00');
+  const e = new Date(d);
+  e.setDate(e.getDate() + 6);
+  return `${d.getMonth() + 1}/${d.getDate()} ~ ${e.getMonth() + 1}/${e.getDate()}`;
+}
+
+function fmtMeso(val) {
+  const v = Math.floor(val);
+  if (v >= 100000000) {
+    const eok = Math.floor(v / 100000000);
+    const man = Math.floor((v % 100000000) / 10000);
+    return man > 0 ? `${eok}억 ${man.toLocaleString()}만` : `${eok}억`;
+  }
+  if (v >= 10000) return `${Math.floor(v / 10000).toLocaleString()}만`;
+  return v.toLocaleString();
+}
+
+function getParty(cid, bkey) {
+  return (store.party[cid] && store.party[cid][bkey]) || 1;
+}
+function setParty(cid, bkey, n) {
+  if (!store.party[cid]) store.party[cid] = {};
+  store.party[cid][bkey] = n;
+  saveStore();
+}
+function isCleared(cid, wk, bkey) {
+  return !!(store.cleared[cid] && store.cleared[cid][wk] && store.cleared[cid][wk][bkey]);
+}
+function setCleared(cid, wk, bkey, on) {
+  if (!store.cleared[cid]) store.cleared[cid] = {};
+  if (!store.cleared[cid][wk]) store.cleared[cid][wk] = {};
+  if (on) store.cleared[cid][wk][bkey] = 1;
+  else delete store.cleared[cid][wk][bkey];
+  saveStore();
+}
+function getLoots(cid, wk) {
+  return (store.loot[cid] && store.loot[cid][wk]) || [];
+}
+
+function calcChar(cid, wk) {
+  const cleared = BOSSES.filter(b => isCleared(cid, wk, b.key)).map(b => {
+    const p = Math.min(getParty(cid, b.key), b.maxParty);
+    return { ...b, party: p, share: Math.floor(b.price / p) };
+  }).sort((a, b) => b.share - a.share);
+  const countedSet = new Set(cleared.slice(0, 12).map(x => x.key));
+  const crystalSum = cleared.slice(0, 12).reduce((s, x) => s + x.share, 0);
+  const loots = getLoots(cid, wk);
+  const lootSum = loots.reduce((s, x) => s + (x.share || 0), 0);
+  return { clearedCount: cleared.length, countedCount: Math.min(12, cleared.length), countedSet, crystalSum, lootSum, total: crystalSum + lootSum, loots };
+}
+
+function render() {
+  const wk = getWeekStartISO(weekOffset);
+  document.getElementById('weekLabel').textContent = fmtWeek(wk);
+  const hasSb = !!(localStorage.getItem('mbl_sb_url') && localStorage.getItem('mbl_sb_key') && localStorage.getItem('mbl_sb_room'));
+  document.getElementById('syncBadge').textContent = hasSb ? '클라우드 연결됨' : '로컬 저장';
+
+  if (selectedCharId !== '__all__' && !store.chars.some(c => c.id === selectedCharId)) {
+    selectedCharId = '__all__';
+  }
+
+  const strip = document.getElementById('charStrip');
+  strip.innerHTML = '';
+  const allBtn = document.createElement('button');
+  allBtn.type = 'button';
+  allBtn.className = `char-pill${selectedCharId === '__all__' ? ' active' : ''}`;
+  allBtn.textContent = `전체 합산 (${store.chars.length})`;
+  allBtn.onclick = () => { selectedCharId = '__all__'; localStorage.setItem('mbl_selected_char', '__all__'); render(); };
+  strip.appendChild(allBtn);
+
+  store.chars.forEach(c => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `char-pill${selectedCharId === c.id ? ' active' : ''}`;
+    btn.textContent = c.name;
+    btn.onclick = () => { selectedCharId = c.id; localStorage.setItem('mbl_selected_char', c.id); render(); };
+    strip.appendChild(btn);
+  });
+
+  const addBtn = document.createElement('button');
+  addBtn.type = 'button';
+  addBtn.className = 'char-pill add-pill';
+  addBtn.textContent = '+ 추가';
+  addBtn.onclick = () => openCharSheet(null);
+  strip.appendChild(addBtn);
+
+  const isAll = selectedCharId === '__all__';
+  document.getElementById('viewAll').classList.toggle('hidden', !isAll);
+  document.getElementById('viewChar').classList.toggle('hidden', isAll);
+
+  if (isAll) {
+    let gc = 0, gl = 0, gn = 0;
+    const el = document.getElementById('summaryList');
+    el.innerHTML = '';
+    store.chars.forEach(c => {
+      const st = calcChar(c.id, wk);
+      gc += st.crystalSum; gl += st.lootSum; gn += st.countedCount;
+      const r = document.createElement('div');
+      r.className = 'summary-row';
+      r.innerHTML = `<div style="min-width:0"><div class="summary-name">${c.name}</div><div class="summary-sub">${c.memo ? c.memo + ' · ' : ''}${st.clearedCount}/12마리 · 결정석 ${fmtMeso(st.crystalSum)}${st.lootSum > 0 ? ' + 분배 ' + fmtMeso(st.lootSum) : ''}</div></div><div class="summary-amount">${fmtMeso(st.total)}</div>`;
+      r.onclick = () => { selectedCharId = c.id; localStorage.setItem('mbl_selected_char', c.id); render(); };
+      el.appendChild(r);
+    });
+    document.getElementById('charSubtitle').textContent = `${store.chars.length}캐릭 전체 합산`;
+    document.getElementById('heroCaption').textContent = `전체 ${store.chars.length}캐릭 주간 실수령 총합`;
+    document.getElementById('totalAmount').innerHTML = `${fmtMeso(gc + gl)}<span class="unit">메소</span>`;
+    document.getElementById('crystalSumLabel').textContent = `결정석 ${fmtMeso(gc)}`;
+    document.getElementById('lootSumLabel').textContent = `분배금 ${fmtMeso(gl)}`;
+    document.getElementById('capLabel').textContent = '계정 주간 결정석 (90개 한도)';
+    document.getElementById('capText').textContent = `${gn} / 90개`;
+    document.getElementById('capFill').style.transform = `scaleX(${Math.min(1, gn / 90)})`;
+    return;
+  }
+
+  const cur = store.chars.find(c => c.id === selectedCharId) || store.chars[0];
+  const st = calcChar(cur.id, wk);
+  document.getElementById('charSubtitle').textContent = cur.memo || cur.name;
+  document.getElementById('bossCardTitle').textContent = `${cur.name} 보스 체크`;
+  document.getElementById('heroCaption').textContent = `${cur.name} 실수령 합계 (상위 12개 + 분배금)`;
+  document.getElementById('totalAmount').innerHTML = `${fmtMeso(st.total)}<span class="unit">메소</span>`;
+  document.getElementById('crystalSumLabel').textContent = `결정석 ${fmtMeso(st.crystalSum)}`;
+  document.getElementById('lootSumLabel').textContent = `분배금 ${fmtMeso(st.lootSum)}`;
+  document.getElementById('capLabel').textContent = '주간 결정석 판매';
+  document.getElementById('capText').textContent = `${st.clearedCount} / 12마리${st.clearedCount > 12 ? ' (초과 제외)' : ''}`;
+  document.getElementById('capFill').style.transform = `scaleX(${Math.min(1, st.clearedCount / 12)})`;
+
+  const listEl = document.getElementById('bossList');
+  listEl.innerHTML = '';
+  const filtered = BOSSES.filter(b => currentTier === 'all' ? true : currentTier === 'cleared' ? isCleared(cur.id, wk, b.key) : b.tier === currentTier);
+  filtered.forEach(b => {
+    const done = isCleared(cur.id, wk, b.key);
+    const p = Math.min(getParty(cur.id, b.key), b.maxParty);
+    const share = Math.floor(b.price / p);
+    const excluded = done && !st.countedSet.has(b.key);
+    const row = document.createElement('div');
+    row.className = `boss-row${done ? ' cleared' : ''}${excluded ? ' excluded' : ''}`;
+    row.innerHTML = `<span class="check-box">✓</span><div class="boss-info"><div><span class="boss-name">${b.name}</span><span class="diff-tag">${b.diff}</span></div><div class="boss-sub">${excluded ? '12개 초과 (미반영)' : '1인 ' + fmtMeso(b.price)}</div></div><div class="boss-right"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
+    row.onclick = (e) => {
+      if (e.target.closest('.party-btn')) { e.stopPropagation(); openPartySheet(cur.id, b); return; }
+      setCleared(cur.id, wk, b.key, !done);
+      render();
+    };
+    listEl.appendChild(row);
+  });
+
+  const lootEl = document.getElementById('lootList');
+  lootEl.innerHTML = '';
+  st.loots.forEach((it, idx) => {
+    const r = document.createElement('div');
+    r.className = 'loot-row';
+    r.innerHTML = `<div><div style="font-size:14px;font-weight:600">${it.name}</div><div class="loot-meta">${it.party}인 분배 · 수수료 ${Math.round(it.fee * 100)}%</div></div><div style="display:flex;align-items:center;gap:4px;"><span class="loot-val">${fmtMeso(it.share)}</span><button type="button" class="del-btn">✕</button></div>`;
+    r.querySelector('.del-btn').onclick = () => { store.loot[cur.id][wk].splice(idx, 1); saveStore(); render(); };
+    lootEl.appendChild(r);
+  });
+}
+
+function openPartySheet(cid, boss) {
+  const cur = Math.min(getParty(cid, boss.key), boss.maxParty);
+  document.getElementById('partySheetTitle').textContent = `${boss.name} (${boss.diff})`;
+  document.getElementById('partySheetSub').textContent = `기본 파티 인원 (최대 ${boss.maxParty}인)`;
+  const g = document.getElementById('partyGrid');
+  g.innerHTML = '';
+  for (let i = 1; i <= boss.maxParty; i++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `party-choice${i === cur ? ' active' : ''}`;
+    b.textContent = `${i}인`;
+    b.onclick = () => { setParty(cid, boss.key, i); document.getElementById('partySheet').classList.remove('open'); render(); };
+    g.appendChild(b);
+  }
+  document.getElementById('partySheet').classList.add('open');
+}
+
+function openCharSheet(c) {
+  editingCharId = c ? c.id : null;
+  document.getElementById('charSheetTitle').textContent = c ? '캐릭터 닉네임 수정' : '주보캐 추가 (닉네임)';
+  document.getElementById('charNameInput').value = c ? c.name : '';
+  document.getElementById('charMemoInput').value = c ? (c.memo || '') : '';
+  document.getElementById('charDeleteBtn').classList.toggle('hidden', !c || c.id === 'main');
+  document.getElementById('charSheet').classList.add('open');
+}
+
+document.getElementById('editCharBtn').onclick = () => openCharSheet(store.chars.find(c => c.id === selectedCharId));
+document.getElementById('closeCharSheet').onclick = () => document.getElementById('charSheet').classList.remove('open');
+document.getElementById('closePartySheet').onclick = () => document.getElementById('partySheet').classList.remove('open');
+document.getElementById('closeSyncSheet').onclick = () => document.getElementById('syncSheet').classList.remove('open');
+
+document.getElementById('charForm').onsubmit = (e) => {
+  e.preventDefault();
+  const name = document.getElementById('charNameInput').value.trim();
+  const memo = document.getElementById('charMemoInput').value.trim();
+  if (!name) return;
+  if (editingCharId) {
+    const idx = store.chars.findIndex(x => x.id === editingCharId);
+    if (idx >= 0) store.chars[idx] = { ...store.chars[idx], name, memo };
+  } else {
+    const id = 'c' + Date.now().toString(36);
+    store.chars.push({ id, name, memo });
+    selectedCharId = id;
+    localStorage.setItem('mbl_selected_char', id);
+  }
+  saveStore();
+  document.getElementById('charSheet').classList.remove('open');
+  render();
+};
+
+document.getElementById('charDeleteBtn').onclick = () => {
+  if (!editingCharId || editingCharId === 'main') return;
+  store.chars = store.chars.filter(x => x.id !== editingCharId);
+  delete store.cleared[editingCharId];
+  delete store.party[editingCharId];
+  delete store.loot[editingCharId];
+  saveStore();
+  selectedCharId = '__all__';
+  document.getElementById('charSheet').classList.remove('open');
+  render();
+};
+
+document.getElementById('prevWeek').onclick = () => { weekOffset -= 1; render(); };
+document.getElementById('nextWeek').onclick = () => { if (weekOffset < 0) weekOffset += 1; render(); };
+document.querySelectorAll('.tab-btn').forEach(btn => btn.onclick = () => {
+  document.querySelectorAll('.tab-btn').forEach(x => x.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tabBoss').classList.toggle('hidden', btn.dataset.tab !== 'boss');
+  document.getElementById('tabLoot').classList.toggle('hidden', btn.dataset.tab !== 'loot');
+});
+document.querySelectorAll('#tierPills .pill').forEach(p => p.onclick = () => {
+  document.querySelectorAll('#tierPills .pill').forEach(x => x.classList.remove('active'));
+  p.classList.add('active');
+  currentTier = p.dataset.tier;
+  render();
+});
+
+document.getElementById('lootForm').onsubmit = (e) => {
+  e.preventDefault();
+  if (selectedCharId === '__all__') return;
+  const wk = getWeekStartISO(weekOffset);
+  const name = document.getElementById('lootName').value.trim();
+  const priceMan = parseFloat(document.getElementById('lootPrice').value);
+  const party = parseInt(document.getElementById('lootParty').value, 10) || 1;
+  const fee = parseFloat(document.getElementById('lootFee').value) || 0;
+  if (!name || !priceMan || priceMan <= 0) return;
+  if (!store.loot[selectedCharId]) store.loot[selectedCharId] = {};
+  if (!store.loot[selectedCharId][wk]) store.loot[selectedCharId][wk] = [];
+  store.loot[selectedCharId][wk].unshift({ name, priceMan, party, fee, share: Math.floor((priceMan * 10000 * (1 - fee)) / party), ts: Date.now() });
+  saveStore();
+  e.target.reset();
+  render();
+};
+
+// Settings & Sync
+document.getElementById('openSyncBtn').onclick = () => {
+  document.getElementById('nexonKeyInput').value = localStorage.getItem('mbl_nexon_key') || '';
+  document.getElementById('sbUrlInput').value = localStorage.getItem('mbl_sb_url') || '';
+  document.getElementById('sbKeyInput').value = localStorage.getItem('mbl_sb_key') || '';
+  document.getElementById('sbRoomInput').value = localStorage.getItem('mbl_sb_room') || '';
+  document.getElementById('syncSheet').classList.add('open');
+};
+
+const normBoss = (n) => ({ '가디언 엔젤 슬라임': '가엔슬', '선택받은 세렌': '세렌', '감시자 칼로스': '칼로스', '최초의 대적자': '대적자', '찬란한 흉성': '흉성', '진 힐라': '진힐라', '블러디 퀸': '블러디퀸' }[(n || '').trim()] || (n || '').trim());
+const normDiff = (d) => ({ easy: '이지', normal: '노말', hard: '하드', chaos: '카오스', extreme: '익스트림', '노멀': '노말' }[(d || '').trim().toLowerCase()] || d);
+
+document.getElementById('nexonSyncBtn').onclick = async () => {
+  const fb = document.getElementById('nexonFeedback');
+  const key = document.getElementById('nexonKeyInput').value.trim();
+  if (!key) { fb.className = 'notice err'; fb.textContent = '넥슨 오픈 API 키를 입력해 주세요.'; return; }
+  localStorage.setItem('mbl_nexon_key', key);
+  const cur = store.chars.find(c => c.id === selectedCharId) || store.chars[0];
+  fb.className = 'notice'; fb.textContent = `${cur.name} 조회 중...`;
+  try {
+    const idRes = await fetch(`https://open.api.nexon.com/maplestory/v1/id?character_name=${encodeURIComponent(cur.name)}`, { headers: { 'x-nxopen-api-key': key } });
+    if (!idRes.ok) throw new Error(`닉네임 조회 실패 (${idRes.status})`);
+    const { ocid } = await idRes.json();
+    const stRes = await fetch(`https://open.api.nexon.com/maplestory/v1/scheduler/character-state?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+    if (!stRes.ok) throw new Error(`스케줄러 조회 실패 (${stRes.status})`);
+    const data = await stRes.json();
+    const wk = getWeekStartISO(0);
+    let cnt = 0;
+    (data.boss_contents || []).forEach(b => {
+      if (String(b.complete_flag).toLowerCase() === 'true') {
+        const bk = `${normBoss(b.content_name)}:${normDiff(b.difficulty)}`;
+        if (BOSSES.some(x => x.key === bk)) { setCleared(cur.id, wk, bk, true); cnt++; }
+      }
+    });
+    fb.className = 'notice ok'; fb.textContent = `${cur.name} 클리어 보스 ${cnt}개를 반영했어요!`;
+    render();
+  } catch (err) {
+    fb.className = 'notice err'; fb.textContent = err.message;
+  }
+};
+
+function saveSbCfg() {
+  const url = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
+  const key = document.getElementById('sbKeyInput').value.trim();
+  const room = document.getElementById('sbRoomInput').value.trim();
+  localStorage.setItem('mbl_sb_url', url);
+  localStorage.setItem('mbl_sb_key', key);
+  localStorage.setItem('mbl_sb_room', room);
+  return { url, key, room };
+}
+
+document.getElementById('cloudPushBtn').onclick = async () => {
+  const fb = document.getElementById('cloudFeedback');
+  const { url, key, room } = saveSbCfg();
+  if (!url || !key || !room) { fb.className = 'notice err'; fb.textContent = 'URL, Anon Key, 동기화 코드를 모두 입력해 주세요.'; return; }
+  try {
+    const res = await fetch(`${url}/rest/v1/ledger_data?on_conflict=id`, {
+      method: 'POST',
+      headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates' },
+      body: JSON.stringify({ id: room, data: store, updated_at: new Date().toISOString() }),
+    });
+    if (!res.ok) throw new Error(`저장 실패 (${res.status})`);
+    fb.className = 'notice ok'; fb.textContent = '클라우드에 저장됐어요!'; render();
+  } catch (err) { fb.className = 'notice err'; fb.textContent = err.message; }
+};
+
+document.getElementById('cloudPullBtn').onclick = async () => {
+  const fb = document.getElementById('cloudFeedback');
+  const { url, key, room } = saveSbCfg();
+  if (!url || !key || !room) { fb.className = 'notice err'; fb.textContent = 'URL, Anon Key, 동기화 코드를 모두 입력해 주세요.'; return; }
+  try {
+    const res = await fetch(`${url}/rest/v1/ledger_data?id=eq.${encodeURIComponent(room)}&select=data`, {
+      headers: { apikey: key, Authorization: `Bearer ${key}` },
+    });
+    if (!res.ok) throw new Error(`불러오기 실패 (${res.status})`);
+    const rows = await res.json();
+    if (!rows.length) { fb.className = 'notice'; fb.textContent = '저장된 데이터가 없어요.'; return; }
+    store = { ...DEFAULT_STORE, ...rows[0].data };
+    saveStore(); render();
+    fb.className = 'notice ok'; fb.textContent = '최신 데이터를 불러왔어요!';
+  } catch (err) { fb.className = 'notice err'; fb.textContent = err.message; }
+};
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+render();
+</script>
+</body>
+</html>
