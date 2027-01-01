@@ -309,11 +309,44 @@ body {
 }
 .party-btn::after { content: ' ▾'; font-size: 9px; opacity: .65; }
 .party-popover {
-  position: fixed; z-index: 60; min-width: 148px; padding: 5px;
+  position: fixed; z-index: 90; min-width: 148px; padding: 5px;
   border-radius: 12px; background: var(--card);
-  border: 1px solid var(--fill);
+  border: 1px solid var(--border);
   box-shadow: 0 10px 28px rgb(0 0 0 / .22);
   display: none; flex-direction: column; gap: 2px;
+}
+.preset-modal-box {
+  width: 100%; max-width: 680px; max-height: 86vh;
+  background: var(--card); border-radius: 22px;
+  display: flex; flex-direction: column; overflow: hidden;
+  box-shadow: 0 24px 60px rgb(15 23 42 / .25);
+}
+#bossPresetModal.backdrop {
+  align-items: center; justify-content: center; padding: 14px; z-index: 70;
+}
+.preset-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 16px 18px 12px; border-bottom: 1px solid var(--border);
+}
+.preset-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 18px; background: var(--fill); font-size: 13px;
+}
+.preset-filters {
+  display: flex; gap: 5px; overflow-x: auto; padding: 10px 18px 6px;
+}
+.preset-body {
+  flex: 1; overflow-y: auto; padding: 8px 18px 16px;
+}
+.preset-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+@media (max-width: 420px) {
+  .preset-grid { grid-template-columns: 1fr; }
+}
+.preset-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 18px; border-top: 1px solid var(--border); background: var(--card);
 }
 .party-popover.open { display: flex; }
 .party-opt {
@@ -491,6 +524,41 @@ body {
       </form>
       <div id="lootList"></div>
     </section>
+  </div>
+</div>
+
+<!-- Boss Preset Modal -->
+<div class="backdrop" id="bossPresetModal" role="dialog" aria-modal="true">
+  <div class="preset-modal-box">
+    <div class="preset-head">
+      <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+        <span id="presetAvatarWrap"></span>
+        <div style="min-width:0;">
+          <h2 id="presetTitle" style="margin:0;font-size:17px;font-weight:800;">보스 설정</h2>
+          <div id="presetSub" style="font-size:12px;color:var(--quiet);margin-top:2px;">잡는 보스와 파티 인원을 선택하세요</div>
+        </div>
+      </div>
+      <button type="button" class="del-btn" id="closePresetModal" aria-label="닫기" style="font-size:18px;">✕</button>
+    </div>
+    <div class="preset-summary">
+      <span id="presetCountText" style="font-weight:700;color:var(--quiet);">주간 0/12마리</span>
+      <span id="presetEstText" style="font-weight:800;color:var(--green);font-size:15px;">예상 0</span>
+    </div>
+    <div class="preset-filters" id="presetFilters">
+      <button type="button" class="pill active" data-ptier="all">전체</button>
+      <button type="button" class="pill" data-ptier="selected">선택됨</button>
+      <button type="button" class="pill" data-ptier="monthly">월간</button>
+      <button type="button" class="pill" data-ptier="high">상위</button>
+      <button type="button" class="pill" data-ptier="mid">중위</button>
+      <button type="button" class="pill" data-ptier="low">하위</button>
+    </div>
+    <div class="preset-body">
+      <div class="preset-grid" id="presetBossGrid"></div>
+    </div>
+    <div class="preset-foot">
+      <button type="button" class="chip-action-btn" id="presetClearBtn" style="height:36px;padding:0 14px;font-size:13px;">선택 초기화</button>
+      <button type="button" class="chip-action-btn all-done" id="presetDoneBtn" style="height:38px;padding:0 22px;font-size:14px;">완료</button>
+    </div>
   </div>
 </div>
 
@@ -967,16 +1035,12 @@ function render() {
       }
       card.querySelector('[data-cfg]').onclick = (e) => {
         e.stopPropagation();
-        selectedCharId = c.id;
-        localStorage.setItem('mbl_selected_char', c.id);
-        render();
+        openBossPresetModal(c.id);
       };
       card.querySelector('[data-all]').onclick = (e) => {
         e.stopPropagation();
         if (rosterBosses.length === 0) {
-          selectedCharId = c.id;
-          localStorage.setItem('mbl_selected_char', c.id);
-          render();
+          openBossPresetModal(c.id);
           return;
         }
         const target = !allCleared;
@@ -1044,13 +1108,120 @@ function render() {
   });
 }
 
+let presetModalCharId = null;
+let presetModalTier = 'all';
+
+function openBossPresetModal(cid) {
+  presetModalCharId = cid;
+  presetModalTier = 'all';
+  document.querySelectorAll('#presetFilters .pill').forEach(p => {
+    p.classList.toggle('active', p.dataset.ptier === 'all');
+  });
+  if (!store.presets) store.presets = {};
+  if (!store.presets[cid]) store.presets[cid] = [];
+  renderPresetModal();
+  document.getElementById('bossPresetModal').classList.add('open');
+}
+
+function closeBossPresetModal() {
+  closePartyPopover();
+  document.getElementById('bossPresetModal').classList.remove('open');
+  presetModalCharId = null;
+  render();
+}
+
+function renderPresetModal() {
+  if (!presetModalCharId) return;
+  const c = store.chars.find(x => x.id === presetModalCharId);
+  if (!c) return;
+  if (!store.presets) store.presets = {};
+  if (!store.presets[c.id]) store.presets[c.id] = [];
+  const selectedKeys = new Set(store.presets[c.id]);
+
+  document.getElementById('presetAvatarWrap').innerHTML = c.avatar
+    ? `<span class="char-avatar-wrap" style="width:40px;height:40px;"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" style="width:40px;height:40px;"></span>`
+    : `<span class="char-avatar-ph" style="width:40px;height:40px;">${c.name.slice(0, 1)}</span>`;
+  document.getElementById('presetTitle').textContent = `${c.name} 보스 설정`;
+  document.getElementById('presetSub').textContent = c.memo ? `${c.memo} · 누를 때마다 자동 저장` : '잡는 보스와 파티 인원을 선택하세요';
+
+  const pickedBosses = BOSSES.filter(b => selectedKeys.has(b.key));
+  const pickedWeekly = pickedBosses.filter(b => !b.monthly).sort((a, b) => Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)) - Math.floor(a.price / Math.min(getParty(c.id, a.key), a.maxParty)));
+  const pickedMonthly = pickedBosses.filter(b => b.monthly);
+  const estWeekly = pickedWeekly.slice(0, 12).reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
+  const estMonthly = pickedMonthly.reduce((s, b) => s + Math.floor(b.price / Math.min(getParty(c.id, b.key), b.maxParty)), 0);
+  document.getElementById('presetCountText').textContent = `주간 ${pickedWeekly.length}/12마리${pickedMonthly.length ? ' · 월간 ' + pickedMonthly.length : ''}`;
+  document.getElementById('presetEstText').textContent = `예상 ${fmtMeso(estWeekly + estMonthly)}`;
+
+  const grid = document.getElementById('presetBossGrid');
+  grid.innerHTML = '';
+  const list = BOSSES.filter(b => {
+    if (presetModalTier === 'all') return true;
+    if (presetModalTier === 'selected') return selectedKeys.has(b.key);
+    return b.tier === presetModalTier;
+  });
+
+  if (list.length === 0) {
+    grid.innerHTML = '<div class="notice" style="grid-column:1/-1;text-align:center;padding:18px;">조건에 맞는 보스가 없어요.</div>';
+    return;
+  }
+
+  list.forEach(b => {
+    const on = selectedKeys.has(b.key);
+    const p = Math.min(getParty(c.id, b.key), b.maxParty);
+    const share = Math.floor(b.price / p);
+    const img = BOSS_IMAGES[b.styleKey || b.name] || '';
+    const card = document.createElement('div');
+    card.className = `boss-row${on ? ' cleared' : ''}`;
+    card.innerHTML = `<span class="check-box">✓</span><div class="boss-card-top"><img class="boss-avatar" src="${img}" alt="${b.name}" loading="lazy"><div class="boss-info"><span class="boss-name">${b.name}</span><div class="boss-tags"><span class="diff-tag">${b.diff}</span>${b.monthly ? '<span class="monthly-badge">월간</span>' : ''}</div></div></div><div class="boss-card-bottom"><button type="button" class="party-btn">${p}인</button><span class="boss-price">${fmtMeso(share)}</span></div>`;
+    card.onclick = (e) => {
+      const pbtn = e.target.closest('.party-btn');
+      if (pbtn) {
+        e.stopPropagation();
+        openPartyPopover(pbtn, c.id, b, () => renderPresetModal());
+        return;
+      }
+      closePartyPopover();
+      if (selectedKeys.has(b.key)) selectedKeys.delete(b.key);
+      else selectedKeys.add(b.key);
+      store.presets[c.id] = Array.from(selectedKeys);
+      saveStore();
+      renderPresetModal();
+    };
+    grid.appendChild(card);
+  });
+}
+
+document.querySelectorAll('#presetFilters .pill').forEach(btn => {
+  btn.onclick = () => {
+    presetModalTier = btn.dataset.ptier;
+    document.querySelectorAll('#presetFilters .pill').forEach(p => p.classList.toggle('active', p === btn));
+    renderPresetModal();
+  };
+});
+document.getElementById('closePresetModal').onclick = closeBossPresetModal;
+document.getElementById('presetDoneBtn').onclick = closeBossPresetModal;
+document.getElementById('presetClearBtn').onclick = () => {
+  if (!presetModalCharId) return;
+  store.presets[presetModalCharId] = [];
+  saveStore();
+  renderPresetModal();
+};
+document.getElementById('bossPresetModal').addEventListener('click', (e) => {
+  if (e.target === e.currentTarget) closeBossPresetModal();
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && document.getElementById('bossPresetModal').classList.contains('open')) {
+    closeBossPresetModal();
+  }
+});
+
 let openPartyKey = null;
 function closePartyPopover() {
   const pop = document.getElementById('partyPopover');
   if (pop) pop.classList.remove('open');
   openPartyKey = null;
 }
-function openPartyPopover(anchorEl, cid, boss) {
+function openPartyPopover(anchorEl, cid, boss, onPick) {
   const pop = document.getElementById('partyPopover');
   const key = `${cid}|${boss.key}`;
   if (pop.classList.contains('open') && openPartyKey === key) {
@@ -1069,7 +1240,8 @@ function openPartyPopover(anchorEl, cid, boss) {
       e.stopPropagation();
       setParty(cid, boss.key, i);
       closePartyPopover();
-      render();
+      if (onPick) onPick();
+      else render();
     };
     pop.appendChild(btn);
   }
