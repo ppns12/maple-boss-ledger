@@ -437,6 +437,28 @@ body {
   color: var(--red); font-weight: 700;
 }
 .party-popover.open { display: flex; }
+.char-menu-popover {
+  position: fixed; z-index: 95; min-width: 132px; padding: 8px;
+  border-radius: 16px; background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 32px rgb(15 23 42 / .18);
+  display: none; flex-direction: column; gap: 7px;
+}
+.char-menu-popover.open { display: flex; }
+.char-menu-btn {
+  appearance: none; font-family: inherit; font-size: 13px; font-weight: 700;
+  height: 36px; padding: 0 14px; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  white-space: nowrap;
+}
+.char-menu-btn.refresh {
+  background: var(--fill); color: var(--text); border: 1px solid #CBD5E1;
+}
+.char-menu-btn.refresh:hover { background: #E2E8F0; }
+.char-menu-btn.delete {
+  background: #DC2626; color: #FFFFFF; border: none;
+}
+.char-menu-btn.delete:hover { background: #B91C1C; }
 .party-opt {
   appearance: none; border: none; background: transparent; color: var(--text);
   font-family: inherit; font-size: 13px; font-weight: 600;
@@ -646,6 +668,12 @@ body {
 
 <!-- Party dropdown popover -->
 <div class="party-popover" id="partyPopover" role="listbox"></div>
+
+<!-- Character action menu popover (⋮) -->
+<div class="char-menu-popover" id="charMenuPopover" role="menu">
+  <button type="button" class="char-menu-btn refresh" id="charMenuRefreshBtn">↻ 최신화</button>
+  <button type="button" class="char-menu-btn delete" id="charMenuDeleteBtn">✕ 삭제</button>
+</div>
 
 <!-- Character sheet -->
 <div class="backdrop" id="charSheet">
@@ -1110,9 +1138,7 @@ function render() {
       } else {
         card.querySelector('[data-open]').onclick = (e) => {
           e.stopPropagation();
-          selectedCharId = c.id;
-          localStorage.setItem('mbl_selected_char', c.id);
-          render();
+          openCharMenuPopover(e.currentTarget, c.id);
         };
       }
       card.querySelector('[data-cfg]').onclick = (e) => {
@@ -1440,13 +1466,86 @@ function openPartyPopover(anchorEl, cid, boss, onPick) {
   pop.style.left = `${left}px`;
   pop.style.top = `${top}px`;
 }
+let openCharMenuId = null;
+function closeCharMenuPopover() {
+  const pop = document.getElementById('charMenuPopover');
+  if (pop) pop.classList.remove('open');
+  openCharMenuId = null;
+}
+function openCharMenuPopover(anchorEl, cid) {
+  const pop = document.getElementById('charMenuPopover');
+  if (pop.classList.contains('open') && openCharMenuId === cid) {
+    closeCharMenuPopover();
+    return;
+  }
+  closePartyPopover();
+  openCharMenuId = cid;
+  const rBtn = document.getElementById('charMenuRefreshBtn');
+  rBtn.textContent = '↻ 최신화';
+  rBtn.disabled = false;
+  pop.classList.add('open');
+  const rect = anchorEl.getBoundingClientRect();
+  const popW = Math.max(pop.offsetWidth, 132);
+  const popH = pop.offsetHeight;
+  let left = rect.right - popW;
+  if (left < 10) left = 10;
+  if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+  let top = rect.bottom + 6;
+  if (top + popH > window.innerHeight - 10) top = Math.max(10, rect.top - popH - 6);
+  pop.style.left = `${left}px`;
+  pop.style.top = `${top}px`;
+}
+
+document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
+  e.stopPropagation();
+  const cid = openCharMenuId;
+  const c = store.chars.find(x => x.id === cid);
+  if (!c) { closeCharMenuPopover(); return; }
+  const key = (localStorage.getItem('mbl_nexon_key') || '').trim();
+  if (!key) {
+    closeCharMenuPopover();
+    document.getElementById('syncSheet').classList.add('open');
+    const fb = document.getElementById('nexonFeedback');
+    if (fb) { fb.className = 'notice err'; fb.textContent = '외형을 최신화하려면 먼저 넥슨 오픈 API 키를 넣어 주세요.'; }
+    return;
+  }
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = '불러오는 중...';
+  try {
+    const info = await fetchCharacterBasicByName(c.name);
+    if (info.error) throw new Error(info.error);
+    if (info.avatar) c.avatar = info.avatar;
+    if (info.memo) c.memo = info.memo;
+    saveStore();
+    closeCharMenuPopover();
+    render();
+  } catch (err) {
+    btn.disabled = false;
+    btn.textContent = '↻ 최신화';
+    alert(`최신화 오류: ${err.message || err}`);
+  }
+};
+
+document.getElementById('charMenuDeleteBtn').onclick = (e) => {
+  e.stopPropagation();
+  const cid = openCharMenuId;
+  const c = store.chars.find(x => x.id === cid);
+  closeCharMenuPopover();
+  if (!c) return;
+  if (confirm(`"${c.name}" 캐릭터를 삭제할까요?`)) {
+    removeCharacterById(cid);
+  }
+};
+
 document.addEventListener('click', (e) => {
   if (!e.target.closest('#partyPopover') && !e.target.closest('.party-btn')) closePartyPopover();
+  if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') closePartyPopover();
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); }
 });
-window.addEventListener('scroll', closePartyPopover, { passive: true });
+window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
 function removeCharacterById(id) {
   store.chars = store.chars.filter(x => x.id !== id);
