@@ -1059,17 +1059,33 @@ html[data-theme="dark"] .char-cp-badge {
 .scroll-top-btn:active { transform: scale(.94); }
 .share-qr-btn {
   appearance: none;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--card);
-  color: var(--quiet);
+  color: var(--text);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 999px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex: 0 0 auto;
   cursor: pointer;
+  transition: background .15s ease, transform .1s ease;
 }
-.share-qr-btn:hover { background: var(--fill); color: var(--text); }
+.share-qr-btn:hover { background: var(--fill); }
+.share-qr-btn:active { transform: scale(.96); }
+html[data-theme="dark"] .share-qr-btn {
+  background: #1E293B;
+  border-color: #475569;
+  color: #F8FAFC;
+}
+html[data-theme="dark"] .share-qr-btn:hover { background: #263244; }
 .qr-stage {
   display: flex; align-items: center; justify-content: center;
   padding: 14px; border-radius: 14px; background: #FFFFFF;
@@ -1218,6 +1234,7 @@ html[data-theme="dark"] .scroll-top-btn {
     <button type="button" class="sunday-btn" id="sundayBtn">☀️ 썬데이 메이플</button>
     <div class="top-actions">
       <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="다크 모드 전환" title="다크 모드 전환"><span class="lbl-full">🌙 다크 모드</span><span class="lbl-short">🌙 다크</span></button>
+      <button type="button" class="share-qr-btn" id="shareQrBtn" aria-label="주소 복사 및 QR 코드" title="공유 · QR"><span class="lbl-full">🔗 공유</span><span class="lbl-short">🔗</span></button>
       <button type="button" class="sync-btn" id="openSyncBtn"><span class="lbl-full">설정·동기화</span><span class="lbl-short">⚙ 설정</span></button>
     </div>
   </header>
@@ -1542,8 +1559,7 @@ html[data-theme="dark"] .scroll-top-btn {
   </div>
 </div>
 
-<footer class="app-footer" style="gap:8px;">
-  <button type="button" class="share-qr-btn" id="shareQrBtn" aria-label="주소 복사 및 QR 코드">🔗 공유 · QR</button>
+<footer class="app-footer">
   <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
 </footer>
 <div class="modal-backdrop" id="shareQrModal" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle" style="z-index:112;">
