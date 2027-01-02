@@ -1853,13 +1853,6 @@ function render() {
 
       const card = document.createElement('div');
       card.className = `char-dash-card${c.isMain ? ' is-main' : ''}`;
-      const zoomEl = card.querySelector('[data-zoom-cid]');
-      if (zoomEl) {
-        zoomEl.onclick = (e) => {
-          e.stopPropagation();
-          openAvatarZoomModal(c.id);
-        };
-      }
       card.dataset.cid = c.id;
       if (!manageCharsMode && store.chars.length > 1) {
         card.setAttribute('draggable', 'true');
@@ -1943,6 +1936,13 @@ function render() {
         <div class="boss-chip-list"></div>
       `;
 
+      const zoomEl = card.querySelector('[data-zoom-cid]');
+      if (zoomEl) {
+        zoomEl.onclick = (e) => {
+          e.stopPropagation();
+          openAvatarZoomModal(c.id);
+        };
+      }
       const chipWrap = card.querySelector('.boss-chip-list');
       if (rosterBosses.length === 0) {
         chipWrap.innerHTML = '<div class="boss-chip-empty">[설정] 눌러 잡는 보스를 골라 주세요</div>';
