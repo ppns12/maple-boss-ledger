@@ -2927,7 +2927,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); closeIdeaMemoModal(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); closeIdeaMemoModal(); const sm = document.getElementById('sundayModal'); if (sm) sm.classList.remove('open'); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
