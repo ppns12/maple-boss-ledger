@@ -1525,7 +1525,7 @@ html[data-theme="dark"] .last-sync-text.stale-warn {
     <hr class="sync-divider">
     <div class="field" style="margin-bottom:8px;">
       <label>💾 파일 백업 · 복원 (JSON)</label>
-      <div style="font-size:12px;color:var(--quiet);line-height:1.45;">API 키·클라우드 키는 제외하고 캐릭터·보스 설정·클리어 기록만 안전하게 파일로 저장하거나 복원해요.</div>
+      <div style="font-size:12px;color:var(--quiet);line-height:1.45;">API 키·클라우드 키는 제외하고 캐릭터·보스 설정·클리어 기록·개선 메모만 안전하게 파일로 저장하거나 복원해요.</div>
     </div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
       <button type="button" class="secondary-btn" id="exportBackupBtn">백업 저장</button>
@@ -2868,11 +2868,13 @@ document.getElementById('exportBackupBtn').onclick = () => {
   try {
     const today = new Date();
     const ymd = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const ideaNotes = loadIdeaMemos();
     const payload = {
       app: 'maple-boss-ledger',
-      version: 1,
+      version: 2,
       exported_at: today.toISOString(),
       store,
+      idea_notes: ideaNotes,
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
     const a = document.createElement('a');
@@ -2901,9 +2903,11 @@ document.getElementById('importBackupFile').onchange = async (e) => {
       ? parsed.store
       : (parsed && Array.isArray(parsed.chars) ? parsed : null);
     if (!nextStore) throw new Error('올바른 백업 JSON 파일이 아니에요.');
+    const hasNotes = Array.isArray(parsed.idea_notes);
+    const memoNote = hasNotes ? ` · 개선 메모 ${parsed.idea_notes.length}개` : '';
     const ok = await siteConfirm({
       title: '백업 파일로 복원할까요?',
-      desc: `백업 파일의 캐릭터 ${nextStore.chars.length}명과 기록으로 현재 데이터를 덮어쓸까요?`,
+      desc: `백업 파일의 캐릭터 ${nextStore.chars.length}명과 기록${memoNote}으로 현재 데이터를 덮어쓸까요?`,
       okLabel: '복원',
       cancelLabel: '취소',
     });
@@ -2915,10 +2919,14 @@ document.getElementById('importBackupFile').onchange = async (e) => {
       selectedCharId = '__all__';
       localStorage.setItem('mbl_selected_char', '__all__');
     }
+    if (hasNotes) {
+      saveIdeaMemos(parsed.idea_notes);
+      renderIdeaMemos();
+    }
     saveStore();
     render();
-    showUndoToast(`백업 복원 완료 (${store.chars.length}명)`, prevSnap);
-    if (fb) { fb.className = 'notice ok'; fb.textContent = `복원 완료! (캐릭터 ${store.chars.length}명 반영됨)`; }
+    showUndoToast(`백업 복원 완료 (${store.chars.length}명${memoNote})`, prevSnap);
+    if (fb) { fb.className = 'notice ok'; fb.textContent = `복원 완료! (캐릭터 ${store.chars.length}명${memoNote} 반영됨)`; }
   } catch (err) {
     if (fb) { fb.className = 'notice err'; fb.textContent = `복원 실패: ${err.message}`; }
   }
@@ -3766,6 +3774,22 @@ if ('serviceWorker' in navigator) {
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') cloudPullSilent();
+});
+window.addEventListener('offline', () => {
+  const badge = document.getElementById('syncBadge');
+  if (badge) {
+    badge.textContent = '오프라인 (로컬 저장)';
+    badge.classList.add('stale-warn');
+  }
+});
+window.addEventListener('online', () => {
+  cloudPullSilent();
+  if (typeof syncAllCharsClears === 'function' && localStorage.getItem('mbl_nexon_key') && store.chars.length > 0) {
+    syncAllCharsClears(true);
+  } else {
+    render();
+    if (typeof updateLastSyncLabel === 'function') updateLastSyncLabel();
+  }
 });
 
 let sundayData = null;
