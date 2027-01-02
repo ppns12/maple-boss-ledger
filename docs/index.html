@@ -1025,7 +1025,25 @@ html[data-theme="dark"] .char-cp-badge {
   padding: 0 16px;
   display: flex;
   justify-content: center;
+  gap: 8px;
 }
+.memo-list {
+  display: flex; flex-direction: column; gap: 6px;
+  max-height: 36vh; overflow-y: auto; margin: 10px 0 12px;
+}
+.memo-item {
+  display: flex; align-items: flex-start; gap: 8px;
+  padding: 9px 11px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--fill);
+  font-size: 13px; color: var(--text);
+}
+.memo-item-body { flex: 1; min-width: 0; white-space: pre-wrap; word-break: break-word; line-height: 1.4; }
+.memo-item-time { font-size: 10.5px; color: var(--quiet); margin-top: 2px; }
+.memo-item-del {
+  appearance: none; border: 0; background: transparent; color: #EF4444;
+  font-size: 13px; font-weight: 800; cursor: pointer; padding: 2px 5px; border-radius: 6px;
+}
+.memo-item-del:hover { background: rgba(239, 68, 68, 0.12); }
 .scroll-top-btn {
   position: fixed;
   right: 20px;
@@ -1560,8 +1578,27 @@ html[data-theme="dark"] .scroll-top-btn {
 </div>
 
 <footer class="app-footer">
+  <button type="button" class="changelog-btn" id="ideaMemoBtn" aria-label="개선 메모장 열기">💡 개선 메모</button>
   <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
 </footer>
+<div class="modal-backdrop" id="ideaMemoModal" role="dialog" aria-modal="true" aria-labelledby="ideaMemoTitle" style="z-index:114;">
+  <div class="modal-card" style="max-width:420px;">
+    <div class="modal-head">
+      <div class="modal-title" id="ideaMemoTitle">💡 버그 제보 · 개선 메모</div>
+      <button type="button" class="icon-btn" id="closeIdeaMemoModal" aria-label="닫기">✕</button>
+    </div>
+    <div style="font-size:12px;color:var(--quiet);margin-bottom:8px;">쓰다가 불편한 점이나 추가할 기능을 적어 두고 <b>전체 복사</b>해 보내 주세요. (이 기기에만 저장)</div>
+    <div style="display:flex;gap:6px;">
+      <input id="ideaMemoInput" type="text" placeholder="예: 모바일에서 보스 칩 조금 더 크게" maxlength="200" style="flex:1;height:38px;padding:0 11px;border-radius:10px;border:1px solid var(--border);background:var(--fill);color:var(--text);font-family:inherit;font-size:13px;">
+      <button type="button" class="confirm-primary-btn" id="addIdeaMemoBtn" style="flex:0 0 auto;padding:0 14px;height:38px;">추가</button>
+    </div>
+    <div class="memo-list" id="ideaMemoList"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <button type="button" class="confirm-cancel-btn" id="clearIdeaMemoBtn">전체 비우기</button>
+      <button type="button" class="confirm-primary-btn" id="copyIdeaMemoBtn">전체 복사</button>
+    </div>
+  </div>
+</div>
 <div class="modal-backdrop" id="shareQrModal" role="dialog" aria-modal="true" aria-labelledby="shareQrTitle" style="z-index:112;">
   <div class="modal-card" style="max-width:340px;text-align:center;">
     <div class="modal-head">
@@ -2827,7 +2864,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); closeIdeaMemoModal(); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
@@ -3321,6 +3358,102 @@ document.getElementById('nexonListBtn').onclick = async () => {
   } catch (err) {
     fb.className = 'notice err'; fb.textContent = err.message;
   }
+};
+
+const IDEA_MEMO_KEY = 'mbl_idea_notes';
+function loadIdeaMemos() {
+  try {
+    const arr = JSON.parse(localStorage.getItem(IDEA_MEMO_KEY) || '[]');
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+function saveIdeaMemos(arr) {
+  localStorage.setItem(IDEA_MEMO_KEY, JSON.stringify(arr));
+}
+function renderIdeaMemos() {
+  const listEl = document.getElementById('ideaMemoList');
+  if (!listEl) return;
+  const arr = loadIdeaMemos();
+  listEl.innerHTML = '';
+  if (arr.length === 0) {
+    listEl.innerHTML = '<div style="text-align:center;font-size:12.5px;color:var(--quiet);padding:16px 4px;">아직 적어 둔 메모가 없어요.</div>';
+    return;
+  }
+  arr.forEach((m, idx) => {
+    const row = document.createElement('div');
+    row.className = 'memo-item';
+    const body = document.createElement('div');
+    body.className = 'memo-item-body';
+    body.textContent = m.text;
+    const t = document.createElement('div');
+    t.className = 'memo-item-time';
+    t.textContent = m.time || '';
+    body.appendChild(t);
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'memo-item-del';
+    del.textContent = '✕';
+    del.setAttribute('aria-label', '메모 삭제');
+    del.onclick = () => {
+      const next = loadIdeaMemos();
+      next.splice(idx, 1);
+      saveIdeaMemos(next);
+      renderIdeaMemos();
+    };
+    row.appendChild(body);
+    row.appendChild(del);
+    listEl.appendChild(row);
+  });
+}
+function closeIdeaMemoModal() {
+  const m = document.getElementById('ideaMemoModal');
+  if (m) m.classList.remove('open');
+}
+document.getElementById('ideaMemoBtn').onclick = () => {
+  renderIdeaMemos();
+  document.getElementById('ideaMemoModal').classList.add('open');
+  setTimeout(() => { const inp = document.getElementById('ideaMemoInput'); if (inp) inp.focus(); }, 60);
+};
+document.getElementById('closeIdeaMemoModal').onclick = closeIdeaMemoModal;
+document.getElementById('ideaMemoModal').addEventListener('click', (e) => {
+  if (e.target.id === 'ideaMemoModal') closeIdeaMemoModal();
+});
+function submitIdeaMemo() {
+  const inp = document.getElementById('ideaMemoInput');
+  const text = (inp.value || '').trim();
+  if (!text) return;
+  const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+  const stamp = `${nowKst.getUTCMonth() + 1}/${nowKst.getUTCDate()} ${String(nowKst.getUTCHours()).padStart(2, '0')}:${String(nowKst.getUTCMinutes()).padStart(2, '0')}`;
+  const arr = loadIdeaMemos();
+  arr.unshift({ text, time: stamp });
+  saveIdeaMemos(arr);
+  inp.value = '';
+  renderIdeaMemos();
+}
+document.getElementById('addIdeaMemoBtn').onclick = submitIdeaMemo;
+document.getElementById('ideaMemoInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') { e.preventDefault(); submitIdeaMemo(); }
+});
+document.getElementById('clearIdeaMemoBtn').onclick = () => {
+  saveIdeaMemos([]);
+  renderIdeaMemos();
+};
+document.getElementById('copyIdeaMemoBtn').onclick = async () => {
+  const btn = document.getElementById('copyIdeaMemoBtn');
+  const arr = loadIdeaMemos();
+  if (arr.length === 0) {
+    btn.textContent = '메모 없음';
+    setTimeout(() => { btn.textContent = '전체 복사'; }, 1200);
+    return;
+  }
+  const text = arr.map((m, i) => `${i + 1}. ${m.text}`).join('\n');
+  try {
+    await navigator.clipboard.writeText(text);
+    btn.textContent = '복사 완료!';
+  } catch (_) {
+    btn.textContent = '복사 실패';
+  }
+  setTimeout(() => { btn.textContent = '전체 복사'; }, 1500);
 };
 
 function closeShareQrModal() {
