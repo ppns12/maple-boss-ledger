@@ -1024,9 +1024,41 @@ html[data-theme="dark"] .char-cp-badge {
   margin: 18px auto 32px;
   padding: 0 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
   gap: 8px;
 }
+.footer-btn-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.storage-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--quiet);
+  font-weight: 500;
+}
+.storage-bar {
+  width: 64px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--fill);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.storage-bar-fill {
+  height: 100%;
+  width: 0%;
+  background: #22C55E;
+  border-radius: 999px;
+  transition: width .2s ease, background .2s ease;
+}
+.storage-bar-fill.warn { background: #F59E0B; }
+.storage-bar-fill.danger { background: #EF4444; }
 .memo-list {
   display: flex; flex-direction: column; gap: 6px;
   max-height: 36vh; overflow-y: auto; margin: 10px 0 12px;
@@ -1595,8 +1627,14 @@ html[data-theme="dark"] .last-sync-text.stale-warn {
 </div>
 
 <footer class="app-footer">
-  <button type="button" class="changelog-btn" id="ideaMemoBtn" aria-label="개선 메모장 열기">💡 개선 메모</button>
-  <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
+  <div class="footer-btn-row">
+    <button type="button" class="changelog-btn" id="ideaMemoBtn" aria-label="개선 메모장 열기">💡 개선 메모</button>
+    <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
+  </div>
+  <div class="storage-meter" id="storageMeter" aria-label="브라우저 로컬 저장소 사용량">
+    <span id="storageMeterText">저장소 사용량 계산 중…</span>
+    <span class="storage-bar"><span class="storage-bar-fill" id="storageBarFill"></span></span>
+  </div>
 </footer>
 <div class="modal-backdrop" id="ideaMemoModal" role="dialog" aria-modal="true" aria-labelledby="ideaMemoTitle" style="z-index:114;">
   <div class="modal-card" style="max-width:420px;">
@@ -1819,6 +1857,7 @@ function getSbCfg() {
 function saveStore(skipCloud = false) {
   store.updated_at = Date.now();
   localStorage.setItem('mbl_store_v1', JSON.stringify(store));
+  if (typeof updateStorageMeter === 'function') updateStorageMeter();
   if (!skipCloud && getSbCfg().ok) {
     scheduleCloudPush();
   }
@@ -3510,6 +3549,31 @@ if (scrollTopBtn) {
   toggleScrollTopBtn();
   scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+function updateStorageMeter() {
+  const txtEl = document.getElementById('storageMeterText');
+  const fillEl = document.getElementById('storageBarFill');
+  if (!txtEl || !fillEl) return;
+  try {
+    let bytes = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      const v = localStorage.getItem(k) || '';
+      bytes += (k.length + v.length) * 2;
+    }
+    const maxBytes = 5 * 1024 * 1024;
+    const pct = Math.min(100, (bytes / maxBytes) * 100);
+    const kb = bytes / 1024;
+    const kbLabel = kb >= 1024 ? `${(kb / 1024).toFixed(2)}MB` : `${kb < 1 ? kb.toFixed(1) : Math.round(kb)}KB`;
+    txtEl.textContent = `저장소 사용량 ${kbLabel} / 5MB (${pct < 0.1 && bytes > 0 ? '<0.1' : pct.toFixed(1)}%)`;
+    fillEl.style.width = `${Math.max(bytes > 0 ? 3 : 0, pct)}%`;
+    fillEl.classList.toggle('warn', pct >= 70 && pct < 90);
+    fillEl.classList.toggle('danger', pct >= 90);
+  } catch (_) {
+    txtEl.textContent = '저장소 사용량 확인 불가';
+  }
+}
+updateStorageMeter();
 
 function isLastSyncStale() {
   const ts = Number(localStorage.getItem('mbl_last_sync_ts') || 0);
