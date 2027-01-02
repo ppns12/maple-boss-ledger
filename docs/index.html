@@ -236,6 +236,7 @@ html[data-theme="dark"] .theme-btn:hover { background: #263244; }
 .undo-toast-btn:hover { background: #7DD3FC; }
 .undo-toast-btn.hidden { display: none; }
 .boss-chip { user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+body.modal-open { overflow: hidden; touch-action: none; }
 * { box-sizing: border-box; }
 body {
   margin: 0;
@@ -535,6 +536,7 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
   .title-group h1 { font-size: 15.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .title-group .subtitle { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top-actions { margin-left: auto; flex-wrap: nowrap; width: auto; flex-shrink: 0; gap: 5px; }
+  .share-qr-btn { height: 32px; padding: 0 9px; font-size: 12px; }
   .lbl-full { display: none; }
   .lbl-short { display: inline; }
   .apk-btn, .sync-btn { height: 32px; font-size: 12px; padding: 0 10px; white-space: nowrap; }
@@ -1684,7 +1686,7 @@ html[data-theme="dark"] .last-sync-text.stale-warn {
   </div>
 </div>
 
-<div class="modal-backdrop" id="siteDialogModal" role="dialog" aria-modal="true" aria-labelledby="siteDialogTitle" style="z-index:110;">
+<div class="modal-backdrop" id="siteDialogModal" role="dialog" aria-modal="true" aria-labelledby="siteDialogTitle" style="z-index:120;">
   <div class="modal-card confirm-modal-card">
     <div class="confirm-title" id="siteDialogTitle">알림</div>
     <div class="confirm-desc" id="siteDialogDesc" style="white-space:pre-line;"></div>
@@ -2927,7 +2929,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); closeIdeaMemoModal(); const sm = document.getElementById('sundayModal'); if (sm) sm.classList.remove('open'); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); closeShareQrModal(); closeIdeaMemoModal(); const sm = document.getElementById('sundayModal'); if (sm) sm.classList.remove('open'); const cm = document.getElementById('changelogModal'); if (cm) cm.classList.remove('open'); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
@@ -3497,7 +3499,17 @@ document.getElementById('addIdeaMemoBtn').onclick = submitIdeaMemo;
 document.getElementById('ideaMemoInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') { e.preventDefault(); submitIdeaMemo(); }
 });
-document.getElementById('clearIdeaMemoBtn').onclick = () => {
+document.getElementById('clearIdeaMemoBtn').onclick = async () => {
+  const arr = loadIdeaMemos();
+  if (arr.length === 0) return;
+  const ok = await siteConfirm({
+    title: '메모 전체 비우기',
+    desc: `적어 둔 메모 ${arr.length}개를 모두 비울까요?`,
+    okLabel: '비우기',
+    cancelLabel: '취소',
+    danger: true,
+  });
+  if (!ok) return;
   saveIdeaMemos([]);
   renderIdeaMemos();
 };
@@ -3549,6 +3561,16 @@ if (scrollTopBtn) {
   toggleScrollTopBtn();
   scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+
+(function setupBodyScrollLock() {
+  const syncLock = () => {
+    const anyOpen = !!document.querySelector('.modal-backdrop.open, .backdrop.open');
+    document.body.classList.toggle('modal-open', anyOpen);
+  };
+  const mo = new MutationObserver(syncLock);
+  mo.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+  syncLock();
+})();
 
 function updateStorageMeter() {
   const txtEl = document.getElementById('storageMeterText');
