@@ -658,6 +658,27 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
   border: 1px solid var(--border); min-width: 0;
   box-shadow: 0 1px 3px rgb(15 23 42 / .04);
 }
+.char-dash-card.is-main {
+  border: 1.5px solid #F59E0B;
+  box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.22), 0 8px 22px rgba(245, 158, 11, 0.14);
+}
+html[data-theme="dark"] .char-dash-card.is-main {
+  border-color: #FBBF24;
+  box-shadow: 0 0 0 1px rgba(251, 191, 36, 0.25), 0 8px 24px rgba(245, 158, 11, 0.16);
+}
+.char-main-crown { font-size: 13px; line-height: 1; flex: 0 0 auto; }
+.char-avatar-wrap.zoomable { cursor: zoom-in; }
+.char-avatar-wrap.zoomable:hover { transform: scale(1.06); transition: transform .12s ease; }
+.char-menu-btn.main-toggle { color: #B45309; }
+html[data-theme="dark"] .char-menu-btn.main-toggle { color: #FCD34D; }
+.avatar-zoom-stage {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 240px; border-radius: 16px; background: var(--fill);
+  border: 1px solid var(--border); margin: 8px 0 12px; padding: 12px;
+}
+.avatar-zoom-stage img {
+  width: 240px; height: 240px; object-fit: contain; image-rendering: auto;
+}
 .char-dash-head {
   display: flex; align-items: center; gap: 10px; min-width: 0;
 }
@@ -1256,6 +1277,7 @@ html[data-theme="dark"] .char-cp-badge {
     <button type="button" class="char-menu-move-btn" id="charMenuPrevBtn" aria-label="앞으로 이동">← 앞</button>
     <button type="button" class="char-menu-move-btn" id="charMenuNextBtn" aria-label="뒤로 이동">뒤 →</button>
   </div>
+  <button type="button" class="char-menu-btn main-toggle" id="charMenuMainBtn">👑 본캐 지정</button>
   <button type="button" class="char-menu-btn refresh" id="charMenuRefreshBtn">↻ 최신화</button>
   <button type="button" class="char-menu-btn delete" id="charMenuDeleteBtn">✕ 삭제</button>
 </div>
@@ -1380,6 +1402,23 @@ html[data-theme="dark"] .char-cp-badge {
     <div style="display:grid;grid-template-columns:1fr 2fr;gap:8px;">
       <button type="button" class="confirm-cancel-btn" id="cancelNexonPickBtn">취소</button>
       <button type="button" class="confirm-primary-btn" id="confirmNexonPickBtn">선택한 0명 불러오기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="avatarZoomModal" role="dialog" aria-modal="true" aria-labelledby="avatarZoomTitle" style="z-index:110;">
+  <div class="modal-card" style="max-width:340px;text-align:center;">
+    <div class="modal-head">
+      <div class="modal-title" id="avatarZoomTitle">캐릭터 외형</div>
+      <button type="button" class="icon-btn" id="closeAvatarZoomModal" aria-label="닫기">✕</button>
+    </div>
+    <div class="avatar-zoom-stage">
+      <img id="avatarZoomImg" src="" alt="">
+    </div>
+    <div id="avatarZoomMeta" style="font-size:12.5px;color:var(--quiet);margin-bottom:10px;"></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+      <a class="confirm-cancel-btn" id="avatarZoomScouterLink" href="#" target="_blank" rel="noopener noreferrer" style="text-decoration:none;display:inline-flex;align-items:center;justify-content:center;">환산 ↗</a>
+      <button type="button" class="confirm-primary-btn" id="avatarZoomOkBtn">닫기</button>
     </div>
   </div>
 </div>
@@ -1813,7 +1852,14 @@ function render() {
       const allCleared = rosterBosses.length > 0 && rosterBosses.every(b => isCleared(c.id, wk, b.key));
 
       const card = document.createElement('div');
-      card.className = 'char-dash-card';
+      card.className = `char-dash-card${c.isMain ? ' is-main' : ''}`;
+      const zoomEl = card.querySelector('[data-zoom-cid]');
+      if (zoomEl) {
+        zoomEl.onclick = (e) => {
+          e.stopPropagation();
+          openAvatarZoomModal(c.id);
+        };
+      }
       card.dataset.cid = c.id;
       if (!manageCharsMode && store.chars.length > 1) {
         card.setAttribute('draggable', 'true');
@@ -1853,8 +1899,9 @@ function render() {
         });
       }
       const av = c.avatar
-        ? `<span class="char-avatar-wrap"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" loading="lazy"></span>`
+        ? `<span class="char-avatar-wrap zoomable" data-zoom-cid="${c.id}" title="클릭해서 크게 보기"><img class="char-avatar" src="${c.avatar}" alt="${c.name}" loading="lazy"></span>`
         : `<span class="char-avatar-ph">${c.name.slice(0, 1)}</span>`;
+      const crownHtml = c.isMain ? '<span class="char-main-crown" title="본캐 강조">👑</span>' : '';
       const rightBtn = manageCharsMode
         ? `<button type="button" class="row-del-btn" data-del="${c.id}">삭제</button>`
         : `<button type="button" class="del-btn" data-open="${c.id}" aria-label="캐릭터 상세" style="font-size:18px;width:30px;height:30px;">⋮</button>`;
@@ -1865,6 +1912,7 @@ function render() {
           ${av}
           <div class="char-dash-head-info">
             <div class="char-name-row">
+              ${crownHtml}
               <div class="summary-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
               <a class="char-scouter-btn" href="${scouterUrl}" target="_blank" rel="noopener noreferrer" draggable="false" title="${c.name} 환산주스탯 열기" onclick="event.stopPropagation()">환산 ↗</a>
             </div>
@@ -2324,6 +2372,11 @@ function openCharMenuPopover(anchorEl, cid) {
   }
   closePartyPopover();
   openCharMenuId = cid;
+  const mainBtn = document.getElementById('charMenuMainBtn');
+  if (mainBtn) {
+    const ch = store.chars.find(x => x.id === cid);
+    mainBtn.textContent = ch && ch.isMain ? '👑 본캐 해제' : '👑 본캐 지정';
+  }
   const rBtn = document.getElementById('charMenuRefreshBtn');
   rBtn.textContent = '↻ 최신화';
   rBtn.disabled = false;
@@ -2354,6 +2407,41 @@ function moveCharOrder(cid, delta) {
   saveStore();
   render();
 }
+function closeAvatarZoomModal() {
+  const m = document.getElementById('avatarZoomModal');
+  if (m) m.classList.remove('open');
+}
+function openAvatarZoomModal(cid) {
+  const c = store.chars.find(x => x.id === cid);
+  if (!c || !c.avatar) return;
+  document.getElementById('avatarZoomTitle').textContent = `${c.isMain ? '👑 ' : ''}${c.name}`;
+  const img = document.getElementById('avatarZoomImg');
+  img.src = c.avatar;
+  img.alt = c.name;
+  const metaParts = [];
+  if (c.memo) metaParts.push(c.memo);
+  if (c.combatPower) metaParts.push(`⚡ 전투력 ${fmtCombatPower(c.combatPower)}`);
+  document.getElementById('avatarZoomMeta').textContent = metaParts.join(' · ');
+  document.getElementById('avatarZoomScouterLink').href = `https://maplescouter.com/info?name=${encodeURIComponent(c.name)}&preset=00000`;
+  document.getElementById('avatarZoomModal').classList.add('open');
+}
+document.getElementById('closeAvatarZoomModal').onclick = closeAvatarZoomModal;
+document.getElementById('avatarZoomOkBtn').onclick = closeAvatarZoomModal;
+document.getElementById('avatarZoomModal').addEventListener('click', (e) => {
+  if (e.target.id === 'avatarZoomModal') closeAvatarZoomModal();
+});
+
+document.getElementById('charMenuMainBtn').onclick = (e) => {
+  e.stopPropagation();
+  const cid = openCharMenuId;
+  closeCharMenuPopover();
+  const c = store.chars.find(x => x.id === cid);
+  if (!c) return;
+  c.isMain = !c.isMain;
+  saveStore();
+  render();
+};
+
 document.getElementById('charMenuPrevBtn').onclick = (e) => {
   e.stopPropagation();
   const cid = openCharMenuId;
@@ -2605,7 +2693,7 @@ document.addEventListener('click', (e) => {
   if (!e.target.closest('#charMenuPopover') && !e.target.closest('[data-open]')) closeCharMenuPopover();
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); }
+  if (e.key === 'Escape') { closePartyPopover(); closeCharMenuPopover(); closeConfirmDeleteModal(); closeSiteDialog(false); closeLinksModal(); closeNexonPickModal(); closeAvatarZoomModal(); }
 });
 window.addEventListener('scroll', () => { closePartyPopover(); closeCharMenuPopover(); }, { passive: true });
 
