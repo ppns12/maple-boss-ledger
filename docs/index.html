@@ -673,11 +673,13 @@ html[data-theme="dark"] .char-dash-card.is-main {
 html[data-theme="dark"] .char-menu-btn.main-toggle { color: #FCD34D; }
 .avatar-zoom-stage {
   display: flex; align-items: center; justify-content: center;
-  min-height: 240px; border-radius: 16px; background: var(--fill);
-  border: 1px solid var(--border); margin: 8px 0 12px; padding: 12px;
+  min-height: 360px; border-radius: 16px; background: var(--fill);
+  border: 1px solid var(--border); margin: 8px 0 12px; padding: 10px;
+  overflow: hidden;
 }
 .avatar-zoom-stage img {
-  width: 240px; height: 240px; object-fit: contain; image-rendering: auto;
+  width: min(360px, 76vw); height: min(360px, 76vw); object-fit: contain;
+  transform: scale(1.32); transform-origin: center center;
 }
 .char-dash-head {
   display: flex; align-items: center; gap: 10px; min-width: 0;
@@ -1407,7 +1409,7 @@ html[data-theme="dark"] .char-cp-badge {
 </div>
 
 <div class="modal-backdrop" id="avatarZoomModal" role="dialog" aria-modal="true" aria-labelledby="avatarZoomTitle" style="z-index:110;">
-  <div class="modal-card" style="max-width:340px;text-align:center;">
+  <div class="modal-card" style="max-width:460px;text-align:center;">
     <div class="modal-head">
       <div class="modal-title" id="avatarZoomTitle">캐릭터 외형</div>
       <button type="button" class="icon-btn" id="closeAvatarZoomModal" aria-label="닫기">✕</button>
