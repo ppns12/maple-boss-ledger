@@ -1024,7 +1024,14 @@ html[data-theme="dark"] .char-cp-badge {
   margin: 18px auto 32px;
   padding: 0 16px;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.last-sync-text {
+  font-size: 11.5px;
+  color: var(--quiet);
+  font-weight: 500;
 }
 .changelog-btn {
   appearance: none;
@@ -1463,6 +1470,7 @@ html[data-theme="dark"] .char-cp-badge {
 </div>
 
 <footer class="app-footer">
+  <div class="last-sync-text" id="lastSyncText"></div>
   <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
 </footer>
 
@@ -3208,6 +3216,15 @@ document.getElementById('nexonListBtn').onclick = async () => {
   }
 };
 
+function updateLastSyncLabel() {
+  const el = document.getElementById('lastSyncText');
+  if (!el) return;
+  const raw = localStorage.getItem('mbl_last_sync_at');
+  if (!raw) { el.textContent = ''; return; }
+  el.textContent = `마지막 인게임 동기화: ${raw}`;
+}
+updateLastSyncLabel();
+
 let ingameSyncRunning = false;
 async function syncAllCharsClears(silent = false) {
   if (ingameSyncRunning) return;
@@ -3313,6 +3330,13 @@ async function syncAllCharsClears(silent = false) {
     if (cpUpdated > 0) parts.push(`전투력 ${cpUpdated}명`);
     if (profileUpdated > 0) parts.push(`외형·정보 ${profileUpdated}명`);
     cloudSyncState = parts.length > 0 ? `인게임 반영 (${parts.join(' ')})` : '인게임 최신';
+    if (checked > 0) {
+      const nowKst = new Date(Date.now() + 9 * 60 * 60 * 1000);
+      const hh = String(nowKst.getUTCHours()).padStart(2, '0');
+      const mm = String(nowKst.getUTCMinutes()).padStart(2, '0');
+      localStorage.setItem('mbl_last_sync_at', `${hh}:${mm}`);
+      updateLastSyncLabel();
+    }
     render();
     if (!silent) {
       siteAlert({
