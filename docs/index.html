@@ -675,6 +675,33 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
 html[data-theme="dark"] .char-scouter-btn {
   color: #7DD3FC; background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.35);
 }
+.reset-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  height: 32px; padding: 0 11px; border-radius: 999px;
+  font-size: 12px; font-weight: 700; white-space: nowrap; flex: 0 0 auto;
+  color: #92400E; background: #FEF3C7; border: 1px solid #FDE68A;
+}
+.reset-badge.urgent {
+  color: #9A3412; background: #FFEDD5; border-color: #FDBA74;
+}
+html[data-theme="dark"] .reset-badge {
+  color: #FCD34D; background: rgba(245, 158, 11, 0.14); border-color: rgba(251, 191, 36, 0.32);
+}
+html[data-theme="dark"] .reset-badge.urgent {
+  color: #FDBA74; background: rgba(249, 115, 22, 0.18); border-color: rgba(251, 146, 60, 0.4);
+}
+@media (max-width: 720px) {
+  .reset-badge { height: 26px; padding: 0 9px; font-size: 11px; }
+}
+.char-cp-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 10.5px; font-weight: 800; color: #6D28D9;
+  background: #EDE9FE; border: 1px solid #DDD6FE;
+  border-radius: 999px; padding: 1px 6px; margin-top: 3px; white-space: nowrap;
+}
+html[data-theme="dark"] .char-cp-badge {
+  color: #C4B5FD; background: rgba(139, 92, 246, 0.16); border-color: rgba(167, 139, 250, 0.34);
+}
 .char-dash-kpi {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   background: var(--fill); border-radius: 12px; padding: 10px 12px;
@@ -1076,6 +1103,7 @@ html[data-theme="dark"] .char-scouter-btn {
         <div class="subtitle" id="charSubtitle">캐릭터 닉네임별 &amp; 전체 합산</div>
       </div>
     </div>
+    <span class="reset-badge" id="resetCountdownBadge" aria-label="주간 보스 초기화 남은 시간">⏱ 초기화 계산 중</span>
     <button type="button" class="sunday-btn" id="sundayBtn">☀️ 썬데이 메이플</button>
     <div class="top-actions">
       <button type="button" class="theme-btn" id="themeToggleBtn" aria-label="다크 모드 전환" title="다크 모드 전환"><span class="lbl-full">🌙 다크 모드</span><span class="lbl-short">🌙 다크</span></button>
@@ -1841,6 +1869,7 @@ function render() {
               <a class="char-scouter-btn" href="${scouterUrl}" target="_blank" rel="noopener noreferrer" draggable="false" title="${c.name} 환산주스탯 열기" onclick="event.stopPropagation()">환산 ↗</a>
             </div>
             <div class="summary-sub">${st.clearedCount}/12 클리어${c.memo ? ' · ' + c.memo : ''}</div>
+            ${c.combatPower ? `<div class="char-cp-badge">⚡ 전투력 ${fmtCombatPower(c.combatPower)}</div>` : ''}
           </div>
           ${rightBtn}
         </div>
@@ -2358,6 +2387,7 @@ document.getElementById('charMenuRefreshBtn').onclick = async (e) => {
     if (info.error) throw new Error(info.error);
     if (info.avatar) c.avatar = info.avatar;
     if (info.memo) c.memo = info.memo;
+    if (info.combatPower) c.combatPower = info.combatPower;
 
     let newlyMarked = 0;
     let unmarked = 0;
@@ -2610,8 +2640,9 @@ async function refreshMissingAvatars(forceAll = false) {
     if (!c.name || c.name === '닉네임 설정') continue;
     try {
       const info = await fetchCharacterBasicByName(c.name);
-      if (!info.error && info.avatar) {
-        c.avatar = info.avatar;
+      if (!info.error && (info.avatar || info.combatPower)) {
+        if (info.avatar) c.avatar = info.avatar;
+        if (info.combatPower) c.combatPower = info.combatPower;
         c.memo = info.memo || c.memo;
         updated++;
         render();
@@ -2644,6 +2675,34 @@ function openCharSheet(c) {
   document.getElementById('charSheet').classList.add('open');
 }
 
+function fmtCombatPower(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  if (n >= 1e8) return (n / 1e8).toFixed(n >= 1e9 ? 1 : 2).replace(/\.?0+$/, '') + '억';
+  if (n >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
+  return n.toLocaleString('ko-KR');
+}
+
+function updateResetCountdown() {
+  const el = document.getElementById('resetCountdownBadge');
+  if (!el) return;
+  const nowMs = Date.now();
+  const kstMs = nowMs + 9 * 60 * 60 * 1000;
+  const kst = new Date(kstMs);
+  const day = kst.getUTCDay(); // 0=Sun..4=Thu
+  let daysUntilThu = (4 - day + 7) % 7;
+  if (daysUntilThu === 0) daysUntilThu = 7;
+  const nextThuUtcMs = Date.UTC(kst.getUTCFullYear(), kst.getUTCMonth(), kst.getUTCDate() + daysUntilThu, 0, 0, 0) - 9 * 60 * 60 * 1000;
+  const diffMin = Math.max(0, Math.floor((nextThuUtcMs - nowMs) / 60000));
+  const d = Math.floor(diffMin / (60 * 24));
+  const h = Math.floor((diffMin % (60 * 24)) / 60);
+  const m = diffMin % 60;
+  el.textContent = d > 0 ? `⏱ 초기화까지 ${d}일 ${h}시간` : `⏱ 초기화까지 ${h}시간 ${m}분`;
+  el.classList.toggle('urgent', d === 0);
+}
+updateResetCountdown();
+setInterval(updateResetCountdown, 60000);
+
 async function fetchCharacterBasicByName(name) {
   const key = (localStorage.getItem('mbl_nexon_key') || '').trim();
   if (!key) return { error: '먼저 오른쪽 위 [설정·동기화]에서 넥슨 오픈 API 키를 넣어 주세요.' };
@@ -2653,10 +2712,20 @@ async function fetchCharacterBasicByName(name) {
   const bRes = await fetch(`https://open.api.nexon.com/maplestory/v1/character/basic?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
   if (!bRes.ok) return { error: `캐릭터 정보 조회 실패 (${bRes.status})` };
   const info = await bRes.json();
+  let combatPower = '';
+  try {
+    const sRes = await fetch(`https://open.api.nexon.com/maplestory/v1/character/stat?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+    if (sRes.ok) {
+      const sData = await sRes.json();
+      const cpRow = (sData.final_stat || []).find(s => s.stat_name === '전투력');
+      if (cpRow && cpRow.stat_value) combatPower = cpRow.stat_value;
+    }
+  } catch (_) {}
   return {
     name: info.character_name || name,
     memo: `${info.world_name || ''} · Lv.${info.character_level || ''} ${info.character_class || ''}`.replace(/^\s*·\s*/, ''),
     avatar: info.character_image || '',
+    combatPower,
   };
 }
 
