@@ -1137,6 +1137,23 @@ html[data-theme="dark"] .scroll-top-btn {
   font-weight: 500;
   line-height: 1.2;
 }
+.status-pill.stale-warn {
+  background: #FEF3C7;
+  border: 1px solid #F59E0B;
+  color: #92400E;
+}
+.last-sync-text.stale-warn {
+  color: #B45309;
+  font-weight: 600;
+}
+html[data-theme="dark"] .status-pill.stale-warn {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid #FBBF24;
+  color: #FDE68A;
+}
+html[data-theme="dark"] .last-sync-text.stale-warn {
+  color: #FCD34D;
+}
 .changelog-btn {
   appearance: none;
   border: 1px solid #E2E8F0;
@@ -1950,7 +1967,14 @@ function render() {
   const wk = getWeekStartISO(weekOffset);
   document.getElementById('weekLabel').textContent = fmtWeek(wk);
   const hasSb = getSbCfg().ok;
-  document.getElementById('syncBadge').textContent = hasSb ? (cloudSyncState || '자동 동기화됨') : '로컬 저장';
+  const staleSync = isLastSyncStale();
+  const badgeEl = document.getElementById('syncBadge');
+  if (staleSync && !ingameSyncRunning) {
+    badgeEl.textContent = '동기화 필요';
+  } else {
+    badgeEl.textContent = hasSb ? (cloudSyncState || '자동 동기화됨') : '로컬 저장';
+  }
+  updateLastSyncLabel();
 
   if (selectedCharId !== '__all__' && !store.chars.some(c => c.id === selectedCharId)) {
     selectedCharId = '__all__';
@@ -3487,12 +3511,33 @@ if (scrollTopBtn) {
   scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function isLastSyncStale() {
+  const ts = Number(localStorage.getItem('mbl_last_sync_ts') || 0);
+  if (!ts) return false;
+  return (Date.now() - ts) >= 24 * 60 * 60 * 1000;
+}
 function updateLastSyncLabel() {
   const el = document.getElementById('lastSyncText');
+  const badge = document.getElementById('syncBadge');
   if (!el) return;
   const raw = localStorage.getItem('mbl_last_sync_at');
-  if (!raw) { el.textContent = ''; return; }
-  el.textContent = `마지막 동기화 ${raw}`;
+  const ts = Number(localStorage.getItem('mbl_last_sync_ts') || 0);
+  if (!raw) {
+    el.textContent = '';
+    el.classList.remove('stale-warn');
+    if (badge) badge.classList.remove('stale-warn');
+    return;
+  }
+  const staleDays = ts ? Math.floor((Date.now() - ts) / (24 * 60 * 60 * 1000)) : 0;
+  if (staleDays >= 1) {
+    el.textContent = `마지막 동기화 ${staleDays}일 전`;
+    el.classList.add('stale-warn');
+    if (badge) badge.classList.add('stale-warn');
+  } else {
+    el.textContent = `마지막 동기화 ${raw}`;
+    el.classList.remove('stale-warn');
+    if (badge) badge.classList.remove('stale-warn');
+  }
 }
 updateLastSyncLabel();
 
@@ -3608,6 +3653,7 @@ async function syncAllCharsClears(silent = false) {
       const hh = String(nowKst.getUTCHours()).padStart(2, '0');
       const mm = String(nowKst.getUTCMinutes()).padStart(2, '0');
       localStorage.setItem('mbl_last_sync_at', `${hh}:${mm}`);
+      localStorage.setItem('mbl_last_sync_ts', String(Date.now()));
       updateLastSyncLabel();
     }
     render();
