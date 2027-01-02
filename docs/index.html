@@ -3217,6 +3217,7 @@ async function syncAllCharsClears(silent = false) {
   let newlyMarked = 0;
   let unmarked = 0;
   let cpUpdated = 0;
+  let profileUpdated = 0;
   let checked = 0;
 
   try {
@@ -3227,6 +3228,18 @@ async function syncAllCharsClears(silent = false) {
         if (!idRes.ok) continue;
         const { ocid } = await idRes.json();
         if (!ocid) continue;
+        try {
+          const basicRes = await fetch(`https://open.api.nexon.com/maplestory/v1/character/basic?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+          if (basicRes.ok) {
+            const info = await basicRes.json();
+            const newMemo = `${info.world_name || ''} · Lv.${info.character_level || ''} ${info.character_class || ''}`.replace(/^\s*·\s*/, '');
+            const newAvatar = info.character_image || '';
+            let changedProfile = false;
+            if (newMemo && c.memo !== newMemo) { c.memo = newMemo; changedProfile = true; }
+            if (newAvatar && c.avatar !== newAvatar) { c.avatar = newAvatar; changedProfile = true; }
+            if (changedProfile) profileUpdated++;
+          }
+        } catch (_) {}
         try {
           const statRes = await fetch(`https://open.api.nexon.com/maplestory/v1/character/stat?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
           if (statRes.ok) {
@@ -3276,17 +3289,18 @@ async function syncAllCharsClears(silent = false) {
       } catch (_) {}
       if (i < targets.length - 1) await new Promise(r => setTimeout(r, 220));
     }
-    if (newlyMarked > 0 || unmarked > 0 || cpUpdated > 0) saveStore();
+    if (newlyMarked > 0 || unmarked > 0 || cpUpdated > 0 || profileUpdated > 0) saveStore();
     const parts = [];
     if (newlyMarked > 0) parts.push(`+${newlyMarked}`);
     if (unmarked > 0) parts.push(`-${unmarked}`);
     if (cpUpdated > 0) parts.push(`전투력 ${cpUpdated}명`);
+    if (profileUpdated > 0) parts.push(`외형·정보 ${profileUpdated}명`);
     cloudSyncState = parts.length > 0 ? `인게임 반영 (${parts.join(' ')})` : '인게임 최신';
     render();
     if (!silent) {
       siteAlert({
-        title: '인게임 클리어 동기화 완료',
-        desc: `확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건\n전투력 갱신: ${cpUpdated}명`,
+        title: '인게임 전체 최신화 완료',
+        desc: `확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건\n외형·레벨·직업 갱신: ${profileUpdated}명\n전투력 갱신: ${cpUpdated}명`,
       });
     }
   } finally {
