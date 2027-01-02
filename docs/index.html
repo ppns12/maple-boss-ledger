@@ -392,7 +392,18 @@ body {
   justify-content: center;
   font-size: 17px;
   background: #F1F5F9;
+  overflow: hidden;
 }
+.side-link-icon img.side-favicon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  object-fit: contain;
+  display: block;
+}
+.side-link-icon .side-emoji-fb { display: none; }
+.side-link-icon.fav-error img.side-favicon { display: none; }
+.side-link-icon.fav-error .side-emoji-fb { display: inline; }
 .side-link-icon.scouter { background: #EEF2FF; }
 .side-link-icon.road { background: #ECFDF5; }
 .side-link-body { min-width: 0; flex: 1; }
@@ -1367,7 +1378,10 @@ html[data-theme="dark"] .char-cp-badge {
     <div class="sunday-side-tags" id="sundaySideTags"></div>
   </button>
   <a class="side-link-card" href="https://maplescouter.com/" target="_blank" rel="noopener noreferrer" aria-label="환산 주스탯 새 탭으로 열기">
-    <span class="side-link-icon scouter" aria-hidden="true">📊</span>
+    <span class="side-link-icon scouter" aria-hidden="true">
+      <img class="side-favicon" src="https://www.google.com/s2/favicons?domain=maplescouter.com&amp;sz=64" alt="" loading="lazy" onerror="this.parentElement.classList.add('fav-error')">
+      <span class="side-emoji-fb">📊</span>
+    </span>
     <span class="side-link-body">
       <div class="side-link-title">환산 주스탯</div>
       <div class="side-link-sub">보스컷 · 스펙 효율</div>
@@ -1375,7 +1389,10 @@ html[data-theme="dark"] .char-cp-badge {
     <span class="side-link-arrow" aria-hidden="true">↗</span>
   </a>
   <a class="side-link-card" href="https://mapleroad.kr/" target="_blank" rel="noopener noreferrer" aria-label="메이플로드 새 탭으로 열기">
-    <span class="side-link-icon road" aria-hidden="true">🧭</span>
+    <span class="side-link-icon road" aria-hidden="true">
+      <img class="side-favicon" src="https://www.google.com/s2/favicons?domain=mapleroad.kr&amp;sz=64" alt="" loading="lazy" onerror="this.parentElement.classList.add('fav-error')">
+      <span class="side-emoji-fb">🧭</span>
+    </span>
     <span class="side-link-body">
       <div class="side-link-title">메이플로드</div>
       <div class="side-link-sub">경험치 · 사냥터 · 도구</div>
@@ -3486,8 +3503,12 @@ function renderSideCustomLinks() {
     a.target = '_blank';
     a.rel = 'noopener noreferrer';
     const host = (() => { try { return new URL(safe).hostname.replace(/^www\./, ''); } catch (_) { return ''; } })();
+    const favUrl = host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : '';
     a.innerHTML = `
-      <span class="side-link-icon" aria-hidden="true">${item.icon || '🔗'}</span>
+      <span class="side-link-icon${favUrl ? '' : ' fav-error'}" aria-hidden="true">
+        ${favUrl ? `<img class="side-favicon" src="${favUrl}" alt="" loading="lazy" onerror="this.parentElement.classList.add('fav-error')">` : ''}
+        <span class="side-emoji-fb">${item.icon || '🔗'}</span>
+      </span>
       <span class="side-link-body">
         <div class="side-link-title">${item.name}</div>
         <div class="side-link-sub">${item.sub || host}</div>
