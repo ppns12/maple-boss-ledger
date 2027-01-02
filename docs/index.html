@@ -662,6 +662,19 @@ html[data-theme="dark"] .preset-link-toggle.added { background: rgba(239, 68, 68
   display: flex; align-items: center; gap: 10px; min-width: 0;
 }
 .char-dash-head-info { min-width: 0; flex: 1; }
+.char-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.char-scouter-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 20px; padding: 0 7px; border-radius: 999px; flex: 0 0 auto;
+  font-size: 10.5px; font-weight: 800; line-height: 1; text-decoration: none;
+  color: #0284C7; background: #E0F2FE; border: 1px solid #BAE6FD;
+  white-space: nowrap; transition: filter .12s ease, transform .1s ease;
+}
+.char-scouter-btn:hover { filter: brightness(0.95); }
+.char-scouter-btn:active { transform: scale(.95); }
+html[data-theme="dark"] .char-scouter-btn {
+  color: #7DD3FC; background: rgba(14, 165, 233, 0.14); border-color: rgba(56, 189, 248, 0.35);
+}
 .char-dash-kpi {
   display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
   background: var(--fill); border-radius: 12px; padding: 10px 12px;
@@ -1818,11 +1831,15 @@ function render() {
         ? `<button type="button" class="row-del-btn" data-del="${c.id}">삭제</button>`
         : `<button type="button" class="del-btn" data-open="${c.id}" aria-label="캐릭터 상세" style="font-size:18px;width:30px;height:30px;">⋮</button>`;
 
+      const scouterUrl = `https://maplescouter.com/info?name=${encodeURIComponent(c.name)}&preset=00000`;
       card.innerHTML = `
         <div class="char-dash-head">
           ${av}
           <div class="char-dash-head-info">
-            <div class="summary-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+            <div class="char-name-row">
+              <div class="summary-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+              <a class="char-scouter-btn" href="${scouterUrl}" target="_blank" rel="noopener noreferrer" draggable="false" title="${c.name} 환산주스탯 열기" onclick="event.stopPropagation()">환산 ↗</a>
+            </div>
             <div class="summary-sub">${st.clearedCount}/12 클리어${c.memo ? ' · ' + c.memo : ''}</div>
           </div>
           ${rightBtn}
