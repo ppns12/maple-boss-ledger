@@ -3126,6 +3126,7 @@ async function syncAllCharsClears(silent = false) {
   const wk = getWeekStartISO(0);
   let newlyMarked = 0;
   let unmarked = 0;
+  let cpUpdated = 0;
   let checked = 0;
 
   try {
@@ -3136,6 +3137,17 @@ async function syncAllCharsClears(silent = false) {
         if (!idRes.ok) continue;
         const { ocid } = await idRes.json();
         if (!ocid) continue;
+        try {
+          const statRes = await fetch(`https://open.api.nexon.com/maplestory/v1/character/stat?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
+          if (statRes.ok) {
+            const statData = await statRes.json();
+            const cpRow = (statData.final_stat || []).find(s => s.stat_name === '전투력');
+            if (cpRow && cpRow.stat_value && String(c.combatPower || '') !== String(cpRow.stat_value)) {
+              c.combatPower = cpRow.stat_value;
+              cpUpdated++;
+            }
+          }
+        } catch (_) {}
         const stRes = await fetch(`https://open.api.nexon.com/maplestory/v1/scheduler/character-state?ocid=${encodeURIComponent(ocid)}`, { headers: { 'x-nxopen-api-key': key } });
         if (!stRes.ok) continue;
         const data = await stRes.json();
@@ -3174,16 +3186,17 @@ async function syncAllCharsClears(silent = false) {
       } catch (_) {}
       if (i < targets.length - 1) await new Promise(r => setTimeout(r, 220));
     }
-    if (newlyMarked > 0 || unmarked > 0) saveStore();
+    if (newlyMarked > 0 || unmarked > 0 || cpUpdated > 0) saveStore();
     const parts = [];
     if (newlyMarked > 0) parts.push(`+${newlyMarked}`);
     if (unmarked > 0) parts.push(`-${unmarked}`);
+    if (cpUpdated > 0) parts.push(`전투력 ${cpUpdated}명`);
     cloudSyncState = parts.length > 0 ? `인게임 반영 (${parts.join(' ')})` : '인게임 최신';
     render();
     if (!silent) {
       siteAlert({
         title: '인게임 클리어 동기화 완료',
-        desc: `확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건`,
+        desc: `확인 캐릭터: ${checked}명\n새로 체크: ${newlyMarked}건 / 해제: ${unmarked}건\n전투력 갱신: ${cpUpdated}명`,
       });
     }
   } finally {
