@@ -1026,6 +1026,43 @@ html[data-theme="dark"] .char-cp-badge {
   display: flex;
   justify-content: center;
 }
+.scroll-top-btn {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(15 23 42 / .14);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity .18s ease, transform .18s ease, background .15s ease;
+  z-index: 50;
+}
+.scroll-top-btn.show {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.scroll-top-btn:hover { background: var(--fill); }
+.scroll-top-btn:active { transform: scale(.94); }
+html[data-theme="dark"] .scroll-top-btn {
+  background: #1E293B;
+  border-color: #475569;
+  color: #F8FAFC;
+  box-shadow: 0 8px 22px rgb(0 0 0 / .4);
+}
 .sync-pill-wrap {
   display: flex;
   flex-direction: column;
@@ -1480,6 +1517,7 @@ html[data-theme="dark"] .char-cp-badge {
 <footer class="app-footer">
   <button type="button" class="changelog-btn" id="changelogBtn" aria-label="업데이트 내역 열기">📝 <span id="changelogVersionText">업데이트 내역</span></button>
 </footer>
+<button type="button" class="scroll-top-btn" id="scrollTopBtn" aria-label="맨 위로 이동" title="맨 위로">↑</button>
 
 <div class="modal-backdrop" id="confirmDeleteModal" role="dialog" aria-modal="true" aria-labelledby="confirmDeleteTitle">
   <div class="modal-card confirm-modal-card">
@@ -3222,6 +3260,16 @@ document.getElementById('nexonListBtn').onclick = async () => {
     fb.className = 'notice err'; fb.textContent = err.message;
   }
 };
+
+const scrollTopBtn = document.getElementById('scrollTopBtn');
+if (scrollTopBtn) {
+  const toggleScrollTopBtn = () => {
+    scrollTopBtn.classList.toggle('show', window.scrollY > 220);
+  };
+  window.addEventListener('scroll', toggleScrollTopBtn, { passive: true });
+  toggleScrollTopBtn();
+  scrollTopBtn.onclick = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
 function updateLastSyncLabel() {
   const el = document.getElementById('lastSyncText');
